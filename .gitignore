@@ -1,0 +1,23 @@
+# Build
+target/
+out/
+*.class
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+nbproject/private/
+nbbuild/
+nbdist/
+
+# Configuration locale (mot de passe MySQL propre à chaque membre) : NE JAMAIS COMMITER
+db.local.properties
+
+# Divers
+*.log
+.DS_Store
+Thumbs.db
