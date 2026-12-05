@@ -105,7 +105,10 @@ public final class LoginFrame extends JFrame {
         boutonConnexion.setText("Connexion…");
 
         UiTask.executer(
-                () -> ctx.authService().login(login, motDePasse),
+                () -> {
+                    com.dentacare.util.DatabaseInitializer.preparer();
+                    return ctx.authService().login(login, motDePasse);
+                },
                 utilisateur -> {
                     dispose();
                     new MainFrame(ctx).setVisible(true);
@@ -119,7 +122,7 @@ public final class LoginFrame extends JFrame {
                         afficherErreur(erreur.getMessage());
                     } else if (erreur instanceof DaoException) {
                         afficherErreur("Base de données inaccessible. Vérifiez que MySQL est démarré "
-                                + "et la configuration (db.local.properties).");
+                                + "et la configuration (db.local.properties : dataSource.pass).");
                     } else {
                         afficherErreur(UiTask.message(erreur));
                     }

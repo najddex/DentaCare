@@ -67,16 +67,16 @@ public final class MainFrame extends JFrame {
         fabriques.put(AppModule.UTILISATEURS, () -> new UtilisateursPanel(ctx.authService()));
 
         // ---- Sprint 2 : Patient
-        // fabriques.put(AppModule.PATIENTS, () -> new PatientPanel(ctx.patientService()));
+        fabriques.put(AppModule.PATIENTS, () -> new PatientPanel(ctx.patientService(), ctx.session()));
 
         // ---- Sprint 3 : Agenda / RDV
-        // fabriques.put(AppModule.AGENDA, () -> new AgendaPanel(ctx.agendaService()));
+        fabriques.put(AppModule.AGENDA, () -> new AgendaPanel(ctx.agendaService(), ctx.session()));
 
         // ---- Sprint 4 : Finance
-        // fabriques.put(AppModule.FINANCE, () -> new FinancePanel(ctx.financeService()));
+        fabriques.put(AppModule.FINANCE, () -> new FinancePanel(ctx.financeService(), ctx.session()));
 
         // ---- Sprint 5 : Statistiques
-        // fabriques.put(AppModule.STATISTIQUES, () -> new StatistiquesPanel(ctx.statistiqueService()));
+        fabriques.put(AppModule.STATISTIQUES, () -> new StatistiquesPanel(ctx.statistiqueService()));
     }
 
     private void afficher(AppModule module) {

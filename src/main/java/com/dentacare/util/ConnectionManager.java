@@ -1,55 +1,24 @@
 package com.dentacare.util;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.nio.file.Files;
-import java.nio.file.Path;
+import com.dentacare.config.AppConfig;
+import com.dentacare.config.JdbcConnectionFactory;
+
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.Properties;
 
 /**
- * Point unique d'accès aux connexions JDBC (singleton).
- *
- * <p>Ordre de lecture de la configuration (le dernier gagne) :
- * <ol>
- *   <li>{@code db.properties} (dans le jar, valeurs par défaut) ;</li>
- *   <li>{@code db.local.properties} (à la racine du projet, ignoré par git) ;</li>
- *   <li>propriétés système {@code -Ddb.url=... -Ddb.user=... -Ddb.password=...}.</li>
- * </ol>
+ * Point unique d'accès aux connexions JDBC (singleton). La configuration vient de
+ * {@code application.properties} (clés {@code dataSource.*}, voir {@link AppConfig}) et les
+ * connexions sont créées par {@link JdbcConnectionFactory}.
  */
 public final class ConnectionManager {
 
-    private static final String DEFAULTS = "/db.properties";
-    private static final Path LOCAL_FILE = Path.of("db.local.properties");
-
     private static final ConnectionManager INSTANCE = new ConnectionManager();
 
-    private final String url;
-    private final String user;
-    private final String password;
+    private final Properties config = AppConfig.charger();
 
     private ConnectionManager() {
-        Properties props = new Properties();
-        try (InputStream in = ConnectionManager.class.getResourceAsStream(DEFAULTS)) {
-            if (in == null) {
-                throw new IllegalStateException("Fichier de configuration introuvable : " + DEFAULTS);
-            }
-            props.load(in);
-        } catch (IOException e) {
-            throw new IllegalStateException("Lecture de " + DEFAULTS + " impossible", e);
-        }
-        if (Files.isRegularFile(LOCAL_FILE)) {
-            try (InputStream in = Files.newInputStream(LOCAL_FILE)) {
-                props.load(in);
-            } catch (IOException e) {
-                throw new IllegalStateException("Lecture de " + LOCAL_FILE + " impossible", e);
-            }
-        }
-        this.url = System.getProperty("db.url", props.getProperty("db.url"));
-        this.user = System.getProperty("db.user", props.getProperty("db.user", "root"));
-        this.password = System.getProperty("db.password", props.getProperty("db.password", ""));
     }
 
     public static ConnectionManager getInstance() {
@@ -58,7 +27,7 @@ public final class ConnectionManager {
 
     /** Ouvre une nouvelle connexion ; l'appelant doit la fermer (try-with-resources). */
     public Connection getConnection() throws SQLException {
-        return DriverManager.getConnection(url, user, password);
+        return JdbcConnectionFactory.createConnection(config);
     }
 
     /** Vrai si la base est joignable avec la configuration actuelle. */
@@ -71,6 +40,6 @@ public final class ConnectionManager {
     }
 
     public String getUrl() {
-        return url;
+        return config.getProperty("dataSource.url");
     }
 }

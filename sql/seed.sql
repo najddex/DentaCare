@@ -27,3 +27,9 @@ INSERT IGNORE INTO acte (libelle, prix) VALUES
     ('Extraction dent de sagesse', 800.00),
     ('Couronne céramique', 2500.00),
     ('Blanchiment', 1800.00);
+
+-- Patients de démonstration (les numéros de dossier suivent la convention DOS-000001)
+INSERT IGNORE INTO patient (numero_dossier, nom, prenom, date_naissance, telephone, email, adresse, antecedents, archive, date_creation) VALUES
+    ('DOS-000001', 'Alaoui', 'Youssef', '1990-04-12', '0661234567', 'youssef.alaoui@example.com', 'Casablanca', 'Aucun', FALSE, CURRENT_DATE),
+    ('DOS-000002', 'Bennani', 'Salma', '1985-09-30', '0662345678', 'salma.bennani@example.com', 'Rabat', 'Allergie à la pénicilline', FALSE, CURRENT_DATE),
+    ('DOS-000003', 'Chraibi', 'Omar', '2001-01-21', '0663456789', NULL, 'Marrakech', NULL, FALSE, CURRENT_DATE);

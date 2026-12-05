@@ -51,6 +51,17 @@
     </dependencies>
 
     <build>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+            </resource>
+            <!-- schema.sql et seed.sql sont embarqués (db/schema.sql, db/seed.sql) : l'application
+                 crée / met à jour la base toute seule au démarrage (DatabaseInitializer) -->
+            <resource>
+                <directory>sql</directory>
+                <targetPath>db</targetPath>
+            </resource>
+        </resources>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>

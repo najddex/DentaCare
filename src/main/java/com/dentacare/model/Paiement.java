@@ -7,6 +7,7 @@ import java.time.LocalDate;
 public class Paiement {
 
     private long id;
+    private long factureId;
     private LocalDate date;
     private BigDecimal montant = BigDecimal.ZERO;
     private ModePaiement mode;
@@ -17,6 +18,14 @@ public class Paiement {
 
     public void setId(long id) {
         this.id = id;
+    }
+
+    public long getFactureId() {
+        return factureId;
+    }
+
+    public void setFactureId(long factureId) {
+        this.factureId = factureId;
     }
 
     public LocalDate getDate() {

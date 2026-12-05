@@ -1,36 +1,23 @@
 package com.dentacare;
 
-import com.dentacare.dao.UtilisateurDao;
-import com.dentacare.dao.jdbc.UtilisateurDaoJdbc;
+import com.dentacare.config.ApplicationContext;
 import com.dentacare.security.Session;
+import com.dentacare.service.AgendaService;
 import com.dentacare.service.AuthService;
+import com.dentacare.service.FinanceService;
+import com.dentacare.service.PatientService;
+import com.dentacare.service.StatistiqueService;
 
 /**
- * Assemblage de l'application : crée les DAO JDBC, les services et la session, et les met à
- * disposition de l'interface. C'est le seul endroit qui connaît les implémentations JDBC.
- *
- * <p><b>Équipe :</b> chaque module ajoute ses lignes dans SON bloc ci-dessous (un bloc par
- * module, séparés par des lignes vides) pour limiter les conflits de fusion git.
+ * Façade de l'interface vers les composants de l'application. Les DAO et les services ne sont plus
+ * créés ici avec {@code new} : ils sont instanciés par reflection par {@link ApplicationContext}
+ * à partir de application.properties (inversion de contrôle).
  */
 public final class AppContext {
 
     private static final AppContext INSTANCE = new AppContext();
 
-    private final Session session = new Session();
-
-    // ---- Module Auth (Sprint 1) -------------------------------------------------------------
-    private final UtilisateurDao utilisateurDao = new UtilisateurDaoJdbc();
-    private final AuthService authService = new AuthService(utilisateurDao, session);
-
-    // ---- Module Patient (Sprint 2) : PatientDaoJdbc, PatientService ...
-    // private final PatientDao patientDao = new PatientDaoJdbc();
-    // private final PatientService patientService = new PatientService(patientDao, session);
-
-    // ---- Module Agenda / RDV (Sprint 3) : RendezVousDaoJdbc, AgendaService ...
-
-    // ---- Module Finance (Sprint 4) : ActeDaoJdbc, FactureDaoJdbc, PaiementDaoJdbc, FinanceService ...
-
-    // ---- Module Statistiques (Sprint 5) : StatistiqueService ...
+    private final ApplicationContext beans = ApplicationContext.getInstance();
 
     private AppContext() {
     }
@@ -40,10 +27,26 @@ public final class AppContext {
     }
 
     public Session session() {
-        return session;
+        return beans.getBean(Session.class);
     }
 
     public AuthService authService() {
-        return authService;
+        return beans.getBean(AuthService.class);
+    }
+
+    public PatientService patientService() {
+        return beans.getBean(PatientService.class);
+    }
+
+    public AgendaService agendaService() {
+        return beans.getBean(AgendaService.class);
+    }
+
+    public FinanceService financeService() {
+        return beans.getBean(FinanceService.class);
+    }
+
+    public StatistiqueService statistiqueService() {
+        return beans.getBean(StatistiqueService.class);
     }
 }

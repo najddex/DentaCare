@@ -39,6 +39,7 @@ CREATE TABLE IF NOT EXISTS patient (
     adresse        VARCHAR(255),
     antecedents    TEXT,
     archive        BOOLEAN      NOT NULL DEFAULT FALSE,   -- archivage logique (RG3)
+    date_creation  DATE,
     PRIMARY KEY (id),
     CONSTRAINT uq_patient_numero_dossier UNIQUE (numero_dossier),
     INDEX idx_patient_nom (nom),
@@ -110,4 +111,24 @@ CREATE TABLE IF NOT EXISTS paiement (
     CONSTRAINT fk_paiement_facture FOREIGN KEY (facture_id) REFERENCES facture (id),
     CONSTRAINT ck_paiement_montant CHECK (montant > 0),
     CONSTRAINT ck_paiement_mode CHECK (mode IN ('ESPECES', 'CARTE', 'CHEQUE', 'VIREMENT'))
+) ENGINE = InnoDB;
+
+-- Actes réalisés par le dentiste (FIN-2) : base de la facturation
+CREATE TABLE IF NOT EXISTS acte_realise (
+    id            BIGINT         NOT NULL AUTO_INCREMENT,
+    patient_id    BIGINT         NOT NULL,
+    acte_id       BIGINT         NOT NULL,
+    dentiste_id   BIGINT         NOT NULL,
+    rdv_id        BIGINT         NULL,
+    `date`        DATE           NOT NULL,
+    quantite      INT            NOT NULL,
+    prix_unitaire DECIMAL(10, 2) NOT NULL,        -- copié du catalogue (RG6)
+    facture_id    BIGINT         NULL,            -- NULL tant que l'acte n'est pas facturé
+    PRIMARY KEY (id),
+    CONSTRAINT fk_ar_patient  FOREIGN KEY (patient_id)  REFERENCES patient (id),
+    CONSTRAINT fk_ar_acte     FOREIGN KEY (acte_id)     REFERENCES acte (id),
+    CONSTRAINT fk_ar_dentiste FOREIGN KEY (dentiste_id) REFERENCES utilisateur (id),
+    CONSTRAINT fk_ar_facture  FOREIGN KEY (facture_id)  REFERENCES facture (id),
+    CONSTRAINT ck_ar_quantite CHECK (quantite > 0),
+    INDEX idx_ar_patient (patient_id)
 ) ENGINE = InnoDB;

@@ -1,0 +1,218 @@
+package com.dentacare.ui;
+
+import com.dentacare.model.Patient;
+import com.dentacare.model.RendezVous;
+import com.dentacare.model.StatutRdv;
+import com.dentacare.model.Utilisateur;
+import com.dentacare.security.Permission;
+import com.dentacare.security.Session;
+import com.dentacare.service.AgendaService;
+
+import javax.swing.ButtonGroup;
+import javax.swing.JButton;
+import javax.swing.JPanel;
+import javax.swing.JTable;
+import javax.swing.JToggleButton;
+import javax.swing.SwingUtilities;
+import javax.swing.table.DefaultTableModel;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.FlowLayout;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.format.FormatStyle;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/** Agenda : vue jour / semaine, planification, changement de statut, actes réalisés (RDV-1 à RDV-5, FIN-2). */
+final class AgendaPanel extends FondPanel {
+
+    private final AgendaService service;
+    private final Session session;
+    private final DefaultTableModel modele = Pages.modele("Date", "Heure", "Fin", "Patient", "Dentiste", "Motif", "Statut");
+    private final JTable table = Pages.table(modele);
+    private final ThemedLabel libelleJour = new ThemedLabel("", ThemedLabel.Style.SECTION);
+    private final JToggleButton vueJour = new JToggleButton("Jour", true);
+    private final JToggleButton vueSemaine = new JToggleButton("Semaine");
+    private final JButton modifier = new JButton("Modifier");
+    private final JButton confirmer = new JButton("Confirmer");
+    private final JButton terminer = new JButton("Terminé");
+    private final JButton absent = new JButton("Absent");
+    private final JButton annuler = new JButton("Annuler le RDV");
+    private final JButton actes = new JButton("Actes réalisés");
+    private LocalDate jour = LocalDate.now();
+    private List<RendezVous> donnees = new ArrayList<>();
+
+    AgendaPanel(AgendaService service, Session session) {
+        super(new BorderLayout(0, 16));
+        this.service = service;
+        this.session = session;
+
+        JButton nouveau = Pages.principal("+ Nouveau rendez-vous");
+        nouveau.addActionListener(e -> nouveauRdv());
+        nouveau.setVisible(session.peut(Permission.GERER_RDV));
+        modifier.addActionListener(e -> modifierRdv());
+        confirmer.addActionListener(e -> statut(StatutRdv.CONFIRME));
+        terminer.addActionListener(e -> statut(StatutRdv.TERMINE));
+        absent.addActionListener(e -> statut(StatutRdv.ABSENT));
+        annuler.addActionListener(e -> annulerRdv());
+        actes.addActionListener(e -> saisirActes());
+        actes.setVisible(session.peut(Permission.SAISIR_ACTES));
+        for (JButton b : new JButton[]{modifier, confirmer, terminer, absent, annuler}) {
+            b.setVisible(session.peut(Permission.GERER_RDV));
+        }
+        add(Pages.entete("Agenda", "Rendez-vous du cabinet (lundi au samedi, 08:00 – 17:00)",
+                Pages.rangee(actes, annuler, absent, terminer, confirmer, modifier, nouveau)), BorderLayout.NORTH);
+
+        JButton precedent = new JButton("◀");
+        JButton suivant = new JButton("▶");
+        JButton aujourdhui = new JButton("Aujourd'hui");
+        precedent.addActionListener(e -> deplacer(-1));
+        suivant.addActionListener(e -> deplacer(1));
+        aujourdhui.addActionListener(e -> {
+            jour = LocalDate.now();
+            charger();
+        });
+        ButtonGroup groupe = new ButtonGroup();
+        groupe.add(vueJour);
+        groupe.add(vueSemaine);
+        vueJour.addActionListener(e -> charger());
+        vueSemaine.addActionListener(e -> charger());
+
+        JPanel navigation = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        navigation.setOpaque(false);
+        navigation.add(precedent);
+        navigation.add(aujourdhui);
+        navigation.add(suivant);
+        navigation.add(vueJour);
+        navigation.add(vueSemaine);
+        navigation.add(libelleJour);
+
+        JPanel centre = new JPanel(new BorderLayout(0, 12));
+        centre.setOpaque(false);
+        centre.add(navigation, BorderLayout.NORTH);
+        centre.add(Pages.carte(table), BorderLayout.CENTER);
+        add(centre, BorderLayout.CENTER);
+
+        Pages.colorer(table, 6, AgendaPanel::couleurStatut);
+        table.getSelectionModel().addListSelectionListener(e -> actualiserBoutons());
+        actualiserBoutons();
+        charger();
+    }
+
+    static Color couleurStatut(String libelle) {
+        if (StatutRdv.CONFIRME.getLibelle().equals(libelle)) {
+            return Theme.SUCCES;
+        } else if (StatutRdv.ANNULE.getLibelle().equals(libelle)) {
+            return Theme.ERREUR;
+        } else if (StatutRdv.ABSENT.getLibelle().equals(libelle)) {
+            return Theme.AVERTISSEMENT;
+        } else if (StatutRdv.TERMINE.getLibelle().equals(libelle)) {
+            return Theme.texteSecondaire();
+        }
+        return new Color(0x2F80ED);
+    }
+
+    private boolean semaine() {
+        return vueSemaine.isSelected();
+    }
+
+    private void deplacer(int sens) {
+        jour = jour.plusDays(semaine() ? 7L * sens : sens);
+        charger();
+    }
+
+    private void charger() {
+        boolean modeSemaine = semaine();
+        LocalDate j = jour;
+        DateTimeFormatter f = DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(Locale.FRENCH);
+        libelleJour.setText(modeSemaine
+                ? "Semaine du " + AgendaService.lundi(j).format(Formats.DATE) + " au "
+                + AgendaService.lundi(j).plusDays(6).format(Formats.DATE)
+                : j.format(f));
+        UiTask.executer(() -> modeSemaine ? service.rendezVousSemaine(j) : service.rendezVousDuJour(j), liste -> {
+            donnees = liste;
+            modele.setRowCount(0);
+            for (RendezVous r : liste) {
+                modele.addRow(new Object[]{r.getDateHeure().toLocalDate().format(DateTimeFormatter.ofPattern("EEE dd/MM", Locale.FRENCH)),
+                        Formats.heure(r.getDateHeure()), Formats.heure(r.getFin()), r.getPatient().getNomComplet(),
+                        r.getDentiste().getNomComplet(), r.getMotif() == null ? "" : r.getMotif(), r.getStatut().getLibelle()});
+            }
+            actualiserBoutons();
+        }, t -> Pages.erreur(this, t));
+    }
+
+    private RendezVous selection() {
+        int l = table.getSelectedRow();
+        return l >= 0 && l < donnees.size() ? donnees.get(table.convertRowIndexToModel(l)) : null;
+    }
+
+    private void actualiserBoutons() {
+        RendezVous r = selection();
+        boolean actif = r != null && (r.getStatut() == StatutRdv.PLANIFIE || r.getStatut() == StatutRdv.CONFIRME);
+        modifier.setEnabled(actif);
+        confirmer.setEnabled(actif && r.getStatut() == StatutRdv.PLANIFIE);
+        terminer.setEnabled(actif);
+        absent.setEnabled(actif);
+        annuler.setEnabled(actif);
+        actes.setEnabled(r != null && r.getStatut() != StatutRdv.ANNULE && r.getStatut() != StatutRdv.ABSENT);
+    }
+
+    // ------------------------------------------------------------------ actions
+
+    private void nouveauRdv() {
+        ouvrirDialogue(null);
+    }
+
+    private void modifierRdv() {
+        RendezVous r = selection();
+        if (r != null) {
+            ouvrirDialogue(r);
+        }
+    }
+
+    private void ouvrirDialogue(RendezVous existant) {
+        UiTask.executer(() -> new Object[]{service.patientsDisponibles(), service.dentistes()}, donneesDialogue -> {
+            @SuppressWarnings("unchecked")
+            List<Patient> patients = (List<Patient>) donneesDialogue[0];
+            @SuppressWarnings("unchecked")
+            List<Utilisateur> dentistes = (List<Utilisateur>) donneesDialogue[1];
+            if (patients.isEmpty()) {
+                Pages.erreur(this, new com.dentacare.exception.ValidationException("Aucun patient : créez d'abord un dossier dans « Patients »."));
+                return;
+            }
+            Utilisateur moi = session.getUtilisateur();
+            RdvDialog d = new RdvDialog(SwingUtilities.getWindowAncestor(this), service, patients, dentistes, existant, jour, moi);
+            d.setVisible(true);
+            if (d.isEnregistre()) {
+                charger();
+            }
+        }, t -> Pages.erreur(this, t));
+    }
+
+    private void annulerRdv() {
+        RendezVous r = selection();
+        if (r != null && Pages.confirmer(this, "Annuler le rendez-vous de " + r.getPatient().getNomComplet() + " ? Le créneau sera libéré.", "Annuler le rendez-vous")) {
+            statut(StatutRdv.ANNULE);
+        }
+    }
+
+    private void statut(StatutRdv nouveau) {
+        RendezVous r = selection();
+        if (r == null) {
+            return;
+        }
+        UiTask.executer(() -> service.changerStatut(r.getId(), nouveau), x -> charger(), t -> Pages.erreur(this, t));
+    }
+
+    private void saisirActes() {
+        RendezVous r = selection();
+        if (r == null) {
+            return;
+        }
+        UiTask.executer(service::catalogue, catalogue ->
+                new ActesRdvDialog(SwingUtilities.getWindowAncestor(this), service, r, catalogue).setVisible(true),
+                t -> Pages.erreur(this, t));
+    }
+}

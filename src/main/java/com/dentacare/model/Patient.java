@@ -15,6 +15,7 @@ public class Patient {
     private String adresse;
     private String antecedents;
     private boolean archive;
+    private LocalDate dateCreation = LocalDate.now();
 
     public long getId() {
         return id;
@@ -94,6 +95,14 @@ public class Patient {
 
     public void setArchive(boolean archive) {
         this.archive = archive;
+    }
+
+    public LocalDate getDateCreation() {
+        return dateCreation;
+    }
+
+    public void setDateCreation(LocalDate dateCreation) {
+        this.dateCreation = dateCreation;
     }
 
     public String getNomComplet() {
