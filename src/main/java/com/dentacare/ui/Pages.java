@@ -11,6 +11,7 @@ import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingConstants;
+import javax.swing.UIManager;
 import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
@@ -80,8 +81,31 @@ final class Pages {
     }
 
     static JTable table(DefaultTableModel modele) {
-        JTable t = new JTable(modele);
-        t.setRowHeight(38);
+        return table(modele, "Aucun résultat");
+    }
+
+    /** Tableau avec message affiché au centre quand il est vide (état vide). */
+    static JTable table(DefaultTableModel modele, String messageVide) {
+        JTable t = new JTable(modele) {
+            @Override
+            protected void paintComponent(java.awt.Graphics g) {
+                super.paintComponent(g);
+                if (getRowCount() == 0) {
+                    java.awt.Graphics2D g2 = (java.awt.Graphics2D) g.create();
+                    g2.setRenderingHint(java.awt.RenderingHints.KEY_TEXT_ANTIALIASING,
+                            java.awt.RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+                    g2.setColor(Theme.texteSecondaire());
+                    java.awt.FontMetrics fm = g2.getFontMetrics();
+                    g2.drawString(messageVide, Math.max(12, (getWidth() - fm.stringWidth(messageVide)) / 2), 56);
+                    g2.dispose();
+                }
+            }
+        };
+        if (t.getTableHeader().getDefaultRenderer() instanceof DefaultTableCellRenderer r) {
+            r.setHorizontalAlignment(SwingConstants.LEFT);
+        }
+        t.getTableHeader().setFont(t.getTableHeader().getFont().deriveFont(Font.BOLD, 12f));
+        t.setRowHeight(46);
         t.setShowVerticalLines(false);
         t.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         t.setFillsViewportHeight(true);
@@ -100,23 +124,56 @@ final class Pages {
         return carte;
     }
 
-    /** Colore (et met en gras) une colonne selon sa valeur texte. */
+    /** Affiche une colonne sous forme de « pilule » colorée selon sa valeur texte (statuts). */
     static void colorer(JTable table, int colonne, Function<String, Color> couleur) {
-        table.getColumnModel().getColumn(colonne).setCellRenderer(new DefaultTableCellRenderer() {
+        table.getColumnModel().getColumn(colonne).setCellRenderer(new javax.swing.table.TableCellRenderer() {
+            private final Pilule pilule = new Pilule();
+
             @Override
             public Component getTableCellRendererComponent(JTable t, Object valeur, boolean sel, boolean focus,
                                                             int ligne, int col) {
-                JLabel l = (JLabel) super.getTableCellRendererComponent(t, valeur, sel, focus, ligne, col);
-                l.setFont(l.getFont().deriveFont(Font.BOLD));
-                if (!sel) {
-                    Color c = couleur.apply(String.valueOf(valeur));
-                    if (c != null) {
-                        l.setForeground(c);
-                    }
-                }
-                return l;
+                Color c = couleur.apply(String.valueOf(valeur));
+                pilule.regler(String.valueOf(valeur), c != null ? c : Theme.texteSecondaire(),
+                        sel ? t.getSelectionBackground() : (ligne % 2 == 1 && UIManager.getColor("Table.alternateRowColor") != null
+                                ? UIManager.getColor("Table.alternateRowColor") : t.getBackground()));
+                return pilule;
             }
         });
+    }
+
+    /** Étiquette arrondie : fond = couleur à 20 %, texte = couleur. */
+    private static final class Pilule extends JPanel {
+        private String texte = "";
+        private Color couleur = Color.GRAY;
+
+        Pilule() {
+            setOpaque(true);
+        }
+
+        void regler(String texte, Color couleur, Color fond) {
+            this.texte = texte;
+            this.couleur = couleur;
+            setBackground(fond);
+        }
+
+        @Override
+        protected void paintComponent(java.awt.Graphics g) {
+            super.paintComponent(g);
+            java.awt.Graphics2D g2 = (java.awt.Graphics2D) g.create();
+            g2.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setRenderingHint(java.awt.RenderingHints.KEY_TEXT_ANTIALIASING, java.awt.RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            g2.setFont(getFont().deriveFont(Font.BOLD, 12f));
+            java.awt.FontMetrics fm = g2.getFontMetrics();
+            int w = fm.stringWidth(texte) + 24;
+            int h = 26;
+            int x = 14;
+            int y = (getHeight() - h) / 2;
+            g2.setColor(new Color(couleur.getRed(), couleur.getGreen(), couleur.getBlue(), 46));
+            g2.fillRoundRect(x, y, w, h, h, h);
+            g2.setColor(couleur);
+            g2.drawString(texte, x + 12, y + (h + fm.getAscent() - fm.getDescent()) / 2);
+            g2.dispose();
+        }
     }
 
     static void alignerADroite(JTable table, int colonne) {

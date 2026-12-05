@@ -18,6 +18,7 @@ import javax.swing.event.DocumentListener;
 import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
+import java.awt.FlowLayout;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -27,7 +28,8 @@ final class PatientPanel extends FondPanel {
     private final PatientService service;
     private final Session session;
     private final DefaultTableModel modele = Pages.modele("N° dossier", "Nom", "Prénom", "Naissance", "Téléphone", "Statut");
-    private final JTable table = Pages.table(modele);
+    private final JTable table = Pages.table(modele, "Aucun patient trouvé. Cliquez sur « + Nouveau patient » pour créer un dossier.");
+    private final ThemedLabel compteur = new ThemedLabel("", ThemedLabel.Style.SOUS_TITRE);
     private final JTextField recherche = new JTextField(22);
     private final JCheckBox archives = new JCheckBox("Afficher les archivés");
     private final JButton modifier = new JButton("Modifier");
@@ -49,16 +51,22 @@ final class PatientPanel extends FondPanel {
         dossier.setVisible(session.peut(Permission.CONSULTER_DOSSIER));
         archiver.setVisible(session.peut(Permission.ARCHIVER_PATIENT));
 
-        add(Pages.entete("Patients", "Dossiers du cabinet",
-                Pages.rangee(dossier, archiver, modifier, nouveau)), BorderLayout.NORTH);
+        add(Pages.entete("Patients", "Dossiers du cabinet", Pages.rangee(nouveau)), BorderLayout.NORTH);
 
         JPanel barre = new JPanel(new BorderLayout(12, 0));
         barre.setOpaque(false);
-        recherche.putClientProperty("JTextField.placeholderText", "Rechercher : nom, prénom, téléphone, n° de dossier");
-        recherche.setPreferredSize(new Dimension(340, 38));
-        barre.add(recherche, BorderLayout.WEST);
+        recherche.putClientProperty("JTextField.placeholderText", "Rechercher un patient (nom, téléphone, n° de dossier)");
+        recherche.putClientProperty("JTextField.showClearButton", true);
+        recherche.setPreferredSize(new Dimension(420, 40));
+        JPanel gauche = new JPanel(new FlowLayout(FlowLayout.LEFT, 14, 0));
+        gauche.setOpaque(false);
+        gauche.add(recherche);
         archives.setOpaque(false);
-        barre.add(archives, BorderLayout.CENTER);
+        gauche.add(archives);
+        gauche.add(compteur);
+        barre.add(gauche, BorderLayout.WEST);
+        barre.add(Pages.rangee(dossier, modifier, archiver), BorderLayout.EAST);
+        dossier.setToolTipText("Ouvrir le dossier complet (rendez-vous, actes, factures)");
 
         JPanel centre = new JPanel(new BorderLayout(0, 12));
         centre.setOpaque(false);
@@ -110,11 +118,20 @@ final class PatientPanel extends FondPanel {
             modele.setRowCount(0);
             for (Patient p : liste) {
                 modele.addRow(new Object[]{p.getNumeroDossier(), p.getNom(), p.getPrenom(),
-                        Formats.date(p.getDateNaissance()), p.getTelephone() == null ? "" : p.getTelephone(),
+                        naissance(p), p.getTelephone() == null ? "" : p.getTelephone(),
                         p.isArchive() ? "Archivé" : "Actif"});
             }
+            compteur.setText(liste.size() + (liste.size() > 1 ? " patients" : " patient"));
             actualiserBoutons();
         }, t -> Pages.erreur(this, t));
+    }
+
+    private static String naissance(Patient p) {
+        if (p.getDateNaissance() == null) {
+            return "—";
+        }
+        int age = java.time.Period.between(p.getDateNaissance(), java.time.LocalDate.now()).getYears();
+        return Formats.date(p.getDateNaissance()) + "  ·  " + age + " ans";
     }
 
     private Patient selection() {
@@ -135,6 +152,7 @@ final class PatientPanel extends FondPanel {
         d.setVisible(true);
         if (d.isEnregistre()) {
             charger();
+            Toast.succes(this, "Dossier créé");
         }
     }
 
@@ -147,6 +165,7 @@ final class PatientPanel extends FondPanel {
         d.setVisible(true);
         if (d.isEnregistre()) {
             charger();
+            Toast.succes(this, "Modifications enregistrées");
         }
     }
 
@@ -177,6 +196,9 @@ final class PatientPanel extends FondPanel {
                 service.restaurer(p.getId());
             }
             return Boolean.TRUE;
-        }, ok -> charger(), t -> Pages.erreur(this, t));
+        }, ok -> {
+            charger();
+            Toast.succes(this, archiverMaintenant ? "Patient archivé" : "Patient restauré");
+        }, t -> Pages.erreur(this, t));
     }
 }

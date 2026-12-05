@@ -26,6 +26,9 @@ final class PatientDialog extends FormDialog {
         super(parent, existant == null ? "Nouveau patient" : "Modifier le patient", existant == null ? "Créer le dossier" : "Enregistrer");
         this.service = service;
         this.existant = existant;
+        naissance.putClientProperty("JTextField.placeholderText", "ex. 14/03/1992");
+        telephone.putClientProperty("JTextField.placeholderText", "ex. 0661234567");
+        email.putClientProperty("JTextField.placeholderText", "facultatif");
         ajouter("NOM", nom);
         ajouter("PRÉNOM", prenom);
         ajouter("DATE DE NAISSANCE (JJ/MM/AAAA)", naissance);

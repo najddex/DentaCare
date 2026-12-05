@@ -38,6 +38,8 @@ final class RdvDialog extends FormDialog {
         for (LocalTime t = AgendaService.OUVERTURE; t.isBefore(AgendaService.FERMETURE); t = t.plusMinutes(15)) {
             heure.addItem(t.format(Formats.HEURE));
         }
+        date.putClientProperty("JTextField.placeholderText", "jj/mm/aaaa");
+        motif.putClientProperty("JTextField.placeholderText", "ex. Détartrage, douleur molaire…");
         ajouter("PATIENT", patient);
         ajouter("DENTISTE", dentiste);
         ajouter("DATE (JJ/MM/AAAA)", date);

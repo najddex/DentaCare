@@ -30,16 +30,16 @@ final class FinancePanel extends FondPanel {
     private final Session session;
 
     private final DefaultTableModel modeleFactures = Pages.modele(COLONNES);
-    private final JTable tableFactures = Pages.table(modeleFactures);
+    private final JTable tableFactures = Pages.table(modeleFactures, "Aucune facture. Cliquez sur « + Nouvelle facture ».");
     private List<Facture> factures = new ArrayList<>();
 
     private final DefaultTableModel modeleImpayes = Pages.modele(COLONNES);
-    private final JTable tableImpayes = Pages.table(modeleImpayes);
+    private final JTable tableImpayes = Pages.table(modeleImpayes, "Aucun impayé : toutes les factures sont réglées.");
     private List<Facture> impayes = new ArrayList<>();
     private final ThemedLabel totalImpayes = new ThemedLabel("", ThemedLabel.Style.SECTION);
 
     private final DefaultTableModel modeleCatalogue = Pages.modele("Acte", "Prix");
-    private final JTable tableCatalogue = Pages.table(modeleCatalogue);
+    private final JTable tableCatalogue = Pages.table(modeleCatalogue, "Catalogue vide.");
     private List<Acte> catalogue = new ArrayList<>();
 
     private final JButton detail = new JButton("Détail / paiement");
@@ -215,6 +215,7 @@ final class FinancePanel extends FondPanel {
             d.setVisible(true);
             if (d.isEnregistre()) {
                 tout();
+                Toast.succes(this, "Facture créée");
             }
         }, t -> Pages.erreur(this, t));
     }
@@ -229,6 +230,7 @@ final class FinancePanel extends FondPanel {
             d.setVisible(true);
             if (d.isModifie()) {
                 tout();
+                Toast.succes(this, "Paiement enregistré");
             }
         }, t -> Pages.erreur(this, t));
     }
@@ -249,6 +251,7 @@ final class FinancePanel extends FondPanel {
         d.setVisible(true);
         if (d.isEnregistre()) {
             chargerCatalogue();
+            Toast.succes(this, "Catalogue mis à jour");
         }
     }
 

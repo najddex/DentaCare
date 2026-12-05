@@ -117,6 +117,24 @@ public final class Theme {
         UIManager.put("ScrollBar.thumbArc", 999);
         UIManager.put("ScrollBar.thumbInsets", new Insets(2, 2, 2, 2));
 
+        // Tableaux : lignes zébrées, marges, survol/sélection turquoise discrets, pas de grille
+        UIManager.put("Table.cellMargins", new Insets(4, 14, 4, 14));
+        UIManager.put("Table.alternateRowColor", Color.decode(sombre ? "#0E202C" : "#EDF6F9"));
+        UIManager.put("Table.selectionBackground", Color.decode(sombre ? "#136C69" : "#BFEFEA"));
+        UIManager.put("Table.selectionInactiveBackground", Color.decode(sombre ? "#136C69" : "#BFEFEA"));
+        UIManager.put("Table.selectionForeground", Color.decode(sombre ? "#FFFFFF" : "#0B3C5D"));
+        UIManager.put("Table.showHorizontalLines", false);
+        UIManager.put("Table.showVerticalLines", false);
+        UIManager.put("Table.intercellSpacing", new java.awt.Dimension(0, 0));
+        UIManager.put("TableHeader.height", 40);
+        UIManager.put("TableHeader.background", Color.decode(sombre ? "#10242F" : "#E3F4F8"));
+        UIManager.put("TableHeader.foreground", Color.decode(sombre ? "#9FB6C3" : "#4B6272"));
+        UIManager.put("TableHeader.separatorColor", Color.decode(sombre ? "#10242F" : "#E3F4F8"));
+        UIManager.put("TableHeader.bottomSeparatorColor", Color.decode(sombre ? "#1E3A49" : "#C9E3EA"));
+        UIManager.put("TabbedPane.selectedBackground", Color.decode(sombre ? "#10242F" : "#E3F4F8"));
+        UIManager.put("TabbedPane.underlineColor", TURQUOISE);
+        UIManager.put("TabbedPane.tabHeight", 40);
+
         // Bouton principal : fond turquoise, texte bleu profond (charte § 6)
         UIManager.put("Button.default.background", TURQUOISE);
         UIManager.put("Button.default.foreground", BLEU_PROFOND);

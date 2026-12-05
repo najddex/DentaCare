@@ -58,11 +58,45 @@ final class AccueilPanel extends FondPanel {
 
         JPanel centre = new JPanel(new BorderLayout(0, 16));
         centre.setOpaque(false);
-        centre.add(carte, BorderLayout.NORTH);
+        JPanel haut = new JPanel(new BorderLayout(0, 16));
+        haut.setOpaque(false);
+        haut.add(chiffres(ctx), BorderLayout.NORTH);
+        haut.add(carte, BorderLayout.CENTER);
+        centre.add(haut, BorderLayout.NORTH);
         if (ctx.session().peut(Permission.CONSULTER_AGENDA)) {
             centre.add(rdvDuJour(ctx), BorderLayout.CENTER);
         }
         add(centre, BorderLayout.CENTER);
+    }
+
+    /** Cartes de chiffres clés : rendez-vous du jour, patients actifs, impayés (selon les droits). */
+    private static JPanel chiffres(AppContext ctx) {
+        JPanel ligne = new JPanel(new java.awt.GridLayout(1, 0, 14, 0));
+        ligne.setOpaque(false);
+        if (ctx.session().peut(Permission.CONSULTER_AGENDA)) {
+            ThemedLabel v = new ThemedLabel("…", ThemedLabel.Style.TITRE);
+            ligne.add(carteChiffre("Rendez-vous aujourd'hui", v));
+            UiTask.executer(() -> ctx.agendaService().rendezVousDuJour().size(), n -> v.setText(String.valueOf(n)), t -> v.setText("—"));
+        }
+        if (ctx.session().peut(Permission.CREER_MODIFIER_PATIENT)) {
+            ThemedLabel v = new ThemedLabel("…", ThemedLabel.Style.TITRE);
+            ligne.add(carteChiffre("Patients actifs", v));
+            UiTask.executer(() -> ctx.patientService().rechercher("", false).size(), n -> v.setText(String.valueOf(n)), t -> v.setText("—"));
+        }
+        if (ctx.session().peut(Permission.SUIVRE_IMPAYES)) {
+            ThemedLabel v = new ThemedLabel("…", ThemedLabel.Style.TITRE);
+            ligne.add(carteChiffre("Impayés à encaisser", v));
+            UiTask.executer(() -> ctx.financeService().totalImpayes(), m -> v.setText(Formats.montant(m)), t -> v.setText("—"));
+        }
+        return ligne;
+    }
+
+    private static JPanel carteChiffre(String libelle, ThemedLabel valeur) {
+        CardPanel c = new CardPanel(new BorderLayout(0, 6), 14);
+        c.setBorder(new EmptyBorder(16, 20, 16, 20));
+        c.add(new ThemedLabel(libelle.toUpperCase(), ThemedLabel.Style.LIBELLE_CHAMP), BorderLayout.NORTH);
+        c.add(valeur, BorderLayout.CENTER);
+        return c;
     }
 
     /** RDV-6 : rendez-vous du jour affichés dès l'ouverture. */

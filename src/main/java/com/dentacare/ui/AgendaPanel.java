@@ -31,15 +31,15 @@ final class AgendaPanel extends FondPanel {
     private final AgendaService service;
     private final Session session;
     private final DefaultTableModel modele = Pages.modele("Date", "Heure", "Fin", "Patient", "Dentiste", "Motif", "Statut");
-    private final JTable table = Pages.table(modele);
+    private final JTable table = Pages.table(modele, "Aucun rendez-vous sur cette période.");
     private final ThemedLabel libelleJour = new ThemedLabel("", ThemedLabel.Style.SECTION);
     private final JToggleButton vueJour = new JToggleButton("Jour", true);
     private final JToggleButton vueSemaine = new JToggleButton("Semaine");
     private final JButton modifier = new JButton("Modifier");
     private final JButton confirmer = new JButton("Confirmer");
-    private final JButton terminer = new JButton("Terminé");
+    private final JButton terminer = new JButton("Terminer");
     private final JButton absent = new JButton("Absent");
-    private final JButton annuler = new JButton("Annuler le RDV");
+    private final JButton annuler = new JButton("Annuler");
     private final JButton actes = new JButton("Actes réalisés");
     private LocalDate jour = LocalDate.now();
     private List<RendezVous> donnees = new ArrayList<>();
@@ -63,7 +63,7 @@ final class AgendaPanel extends FondPanel {
             b.setVisible(session.peut(Permission.GERER_RDV));
         }
         add(Pages.entete("Agenda", "Rendez-vous du cabinet (lundi au samedi, 08:00 – 17:00)",
-                Pages.rangee(actes, annuler, absent, terminer, confirmer, modifier, nouveau)), BorderLayout.NORTH);
+                Pages.rangee(nouveau)), BorderLayout.NORTH);
 
         JButton precedent = new JButton("◀");
         JButton suivant = new JButton("▶");
@@ -91,7 +91,11 @@ final class AgendaPanel extends FondPanel {
 
         JPanel centre = new JPanel(new BorderLayout(0, 12));
         centre.setOpaque(false);
-        centre.add(navigation, BorderLayout.NORTH);
+        JPanel barre = new JPanel(new BorderLayout());
+        barre.setOpaque(false);
+        barre.add(navigation, BorderLayout.WEST);
+        barre.add(Pages.rangee(actes, modifier, confirmer, terminer, absent, annuler), BorderLayout.EAST);
+        centre.add(barre, BorderLayout.NORTH);
         centre.add(Pages.carte(table), BorderLayout.CENTER);
         add(centre, BorderLayout.CENTER);
 
@@ -187,6 +191,7 @@ final class AgendaPanel extends FondPanel {
             d.setVisible(true);
             if (d.isEnregistre()) {
                 charger();
+                Toast.succes(this, existant == null ? "Rendez-vous planifié" : "Rendez-vous modifié");
             }
         }, t -> Pages.erreur(this, t));
     }
@@ -203,7 +208,10 @@ final class AgendaPanel extends FondPanel {
         if (r == null) {
             return;
         }
-        UiTask.executer(() -> service.changerStatut(r.getId(), nouveau), x -> charger(), t -> Pages.erreur(this, t));
+        UiTask.executer(() -> service.changerStatut(r.getId(), nouveau), x -> {
+            charger();
+            Toast.succes(this, "Statut : " + nouveau.getLibelle());
+        }, t -> Pages.erreur(this, t));
     }
 
     private void saisirActes() {
