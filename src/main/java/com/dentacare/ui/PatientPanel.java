@@ -153,7 +153,7 @@ final class PatientPanel extends FondPanel {
         archiver.setText(p != null && p.isArchive() ? "Restaurer" : "Archiver");
     }
 
-    private void nouveauPatient() {
+    void nouveauPatient() {
         PatientDialog d = new PatientDialog(SwingUtilities.getWindowAncestor(this), service, null);
         d.setVisible(true);
         if (d.isEnregistre()) {

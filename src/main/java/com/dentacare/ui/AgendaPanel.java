@@ -65,8 +65,8 @@ final class AgendaPanel extends FondPanel {
         add(Pages.entete("Agenda", "Rendez-vous du cabinet (lundi au samedi, 08:00 – 17:00)",
                 Pages.rangee(nouveau)), BorderLayout.NORTH);
 
-        JButton precedent = new JButton("◀");
-        JButton suivant = new JButton("▶");
+        JButton precedent = new JButton(new Icones(Icones.Type.CHEVRON_G, 16));
+        JButton suivant = new JButton(new Icones(Icones.Type.CHEVRON_D, 16));
         JButton aujourdhui = new JButton("Aujourd'hui");
         precedent.addActionListener(e -> deplacer(-1));
         suivant.addActionListener(e -> deplacer(1));
@@ -87,14 +87,25 @@ final class AgendaPanel extends FondPanel {
         navigation.add(suivant);
         navigation.add(vueJour);
         navigation.add(vueSemaine);
+        navigation.add(javax.swing.Box.createHorizontalStrut(8));
         navigation.add(libelleJour);
 
         JPanel centre = new JPanel(new BorderLayout(0, 12));
         centre.setOpaque(false);
-        JPanel barre = new JPanel(new BorderLayout());
+        // deux lignes : navigation dans le temps, puis actions sur le rendez-vous sélectionné
+        JPanel actionsRdv = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        actionsRdv.setOpaque(false);
+        for (JButton b : new JButton[]{actes, modifier, confirmer, terminer, absent, annuler}) {
+            actionsRdv.add(b);
+        }
+        JPanel barre = new JPanel();
         barre.setOpaque(false);
-        barre.add(navigation, BorderLayout.WEST);
-        barre.add(Pages.rangee(actes, modifier, confirmer, terminer, absent, annuler), BorderLayout.EAST);
+        barre.setLayout(new javax.swing.BoxLayout(barre, javax.swing.BoxLayout.Y_AXIS));
+        navigation.setAlignmentX(LEFT_ALIGNMENT);
+        actionsRdv.setAlignmentX(LEFT_ALIGNMENT);
+        barre.add(navigation);
+        barre.add(javax.swing.Box.createVerticalStrut(10));
+        barre.add(actionsRdv);
         centre.add(barre, BorderLayout.NORTH);
         centre.add(Pages.carte(table), BorderLayout.CENTER);
         add(centre, BorderLayout.CENTER);
@@ -165,7 +176,7 @@ final class AgendaPanel extends FondPanel {
 
     // ------------------------------------------------------------------ actions
 
-    private void nouveauRdv() {
+    void nouveauRdv() {
         ouvrirDialogue(null);
     }
 

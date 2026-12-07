@@ -13,6 +13,7 @@ import javax.swing.JComponent;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
 import javax.swing.JToggleButton;
 import javax.swing.border.EmptyBorder;
 import java.awt.BorderLayout;
@@ -42,7 +43,14 @@ public final class MainFrame extends JFrame {
     private final Set<AppModule> crees = EnumSet.noneOf(AppModule.class);
     private final Map<AppModule, JComponent> instances = new EnumMap<>(AppModule.class);
 
+    private AppModule courant = AppModule.ACCUEIL;
+
     public MainFrame(AppContext ctx) {
+        this(ctx, AppModule.ACCUEIL);
+    }
+
+    /** Ouvre la fenêtre directement sur un module (utilisé après un changement de thème). */
+    public MainFrame(AppContext ctx, AppModule depart) {
         super("DentaCare");
         this.ctx = ctx;
         enregistrerModules();
@@ -57,8 +65,9 @@ public final class MainFrame extends JFrame {
         droite.add(contenu, BorderLayout.CENTER);
         add(droite, BorderLayout.CENTER);
 
-        afficher(AppModule.ACCUEIL);
+        afficher(depart);
         setSize(1280, 800);
+        setExtendedState(MAXIMIZED_BOTH);
         setMinimumSize(new Dimension(960, 600));
         setLocationRelativeTo(null);
     }
@@ -70,7 +79,7 @@ public final class MainFrame extends JFrame {
      */
     private void enregistrerModules() {
         // ---- Sprint 1 : Auth
-        fabriques.put(AppModule.ACCUEIL, () -> new AccueilPanel(ctx, this::afficher));
+        fabriques.put(AppModule.ACCUEIL, () -> new AccueilPanel(ctx, this::ouvrir));
         fabriques.put(AppModule.UTILISATEURS, () -> new UtilisateursPanel(ctx.authService()));
 
         // ---- Sprint 2 : Patient
@@ -86,7 +95,20 @@ public final class MainFrame extends JFrame {
         fabriques.put(AppModule.STATISTIQUES, () -> new StatistiquesPanel(ctx.statistiqueService()));
     }
 
+    /** Navigation depuis l'accueil : affiche le module et, si demandé, ouvre sa fenêtre de création. */
+    private void ouvrir(AppModule module, boolean dialogue) {
+        afficher(module);
+        if (dialogue) {
+            if (instances.get(module) instanceof PatientPanel pp) {
+                pp.nouveauPatient();
+            } else if (instances.get(module) instanceof AgendaPanel ap) {
+                ap.nouveauRdv();
+            }
+        }
+    }
+
     private void afficher(AppModule module) {
+        courant = module;
         if (!crees.contains(module)) {
             Supplier<JComponent> fabrique = fabriques.getOrDefault(module, () -> new ModulePlaceholderPanel(module));
             JComponent ecran = fabrique.get();
@@ -224,6 +246,19 @@ public final class MainFrame extends JFrame {
         }
     }
 
+    private void reconstruire() {
+        java.awt.Rectangle zone = getBounds();
+        int etat = getExtendedState();
+        AppModule module = courant;
+        dispose();
+        MainFrame neuve = new MainFrame(ctx, module);
+        if ((etat & MAXIMIZED_BOTH) == 0) {
+            neuve.setBounds(zone);
+        }
+        neuve.setExtendedState(etat);
+        neuve.setVisible(true);
+    }
+
     private JPanel creerPiedBarre() {
         Utilisateur u = ctx.session().getUtilisateur();
         JPanel pied = new JPanel();
@@ -242,7 +277,11 @@ public final class MainFrame extends JFrame {
         JCheckBox themeSombre = new BarreCheckBox("Thème sombre");
         themeSombre.setSelected(Theme.isSombre());
         themeSombre.setAlignmentX(LEFT_ALIGNMENT);
-        themeSombre.addActionListener(e -> Theme.setSombre(themeSombre.isSelected()));
+        themeSombre.addActionListener(e -> {
+            Theme.setSombre(themeSombre.isSelected());
+            // reconstruction complète : garantit qu'aucun composant ne garde les couleurs de l'ancien thème
+            SwingUtilities.invokeLater(this::reconstruire);
+        });
         pied.add(themeSombre);
         pied.add(Box.createVerticalStrut(12));
 

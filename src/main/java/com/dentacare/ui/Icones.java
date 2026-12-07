@@ -15,7 +15,7 @@ import java.awt.geom.RoundRectangle2D;
 /** Icônes vectorielles « trait fin » dessinées en Java2D, à la couleur du texte du composant. */
 final class Icones implements Icon {
 
-    enum Type { ACCUEIL, PATIENTS, AGENDA, FINANCE, STATS, UTILISATEURS, RECHERCHE, PLUS, CALENDRIER, EURO, ALERTE }
+    enum Type { ACCUEIL, PATIENTS, AGENDA, FINANCE, STATS, UTILISATEURS, RECHERCHE, PLUS, CALENDRIER, EURO, ALERTE, CHEVRON_G, CHEVRON_D }
 
     private final Type type;
     private final int taille;
@@ -93,6 +93,20 @@ final class Icones implements Icon {
             case PLUS -> {
                 g2.draw(new Line2D.Double(12, 5, 12, 19));
                 g2.draw(new Line2D.Double(5, 12, 19, 12));
+            }
+            case CHEVRON_G -> {
+                Path2D p = new Path2D.Double();
+                p.moveTo(14.5, 6);
+                p.lineTo(8.5, 12);
+                p.lineTo(14.5, 18);
+                g2.draw(p);
+            }
+            case CHEVRON_D -> {
+                Path2D p = new Path2D.Double();
+                p.moveTo(9.5, 6);
+                p.lineTo(15.5, 12);
+                p.lineTo(9.5, 18);
+                g2.draw(p);
             }
             case ALERTE -> {
                 Path2D p = new Path2D.Double();

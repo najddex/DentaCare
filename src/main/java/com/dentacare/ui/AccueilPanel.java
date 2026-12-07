@@ -41,15 +41,15 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.function.Consumer;
+import java.util.function.BiConsumer;
 
 /** Tableau de bord d'accueil : salutation, actions rapides, chiffres clés, finances, présence, actes, frise du jour. */
 final class AccueilPanel extends FondPanel {
 
     private final AppContext ctx;
-    private final Consumer<AppModule> navigation;
+    private final BiConsumer<AppModule, Boolean> navigation;
 
-    AccueilPanel(AppContext ctx, Consumer<AppModule> navigation) {
+    AccueilPanel(AppContext ctx, BiConsumer<AppModule, Boolean> navigation) {
         super(new BorderLayout());
         this.ctx = ctx;
         this.navigation = navigation;
@@ -97,13 +97,13 @@ final class AccueilPanel extends FondPanel {
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
         actions.setOpaque(false);
         if (ctx.session().peut(Permission.CREER_MODIFIER_PATIENT)) {
-            actions.add(action("Nouveau patient", Icones.Type.PLUS, true, AppModule.PATIENTS));
+            actions.add(action("Nouveau patient", Icones.Type.PLUS, true, AppModule.PATIENTS, true));
         }
         if (ctx.session().peut(Permission.GERER_RDV)) {
-            actions.add(action("Planifier un RDV", Icones.Type.CALENDRIER, false, AppModule.AGENDA));
+            actions.add(action("Planifier un RDV", Icones.Type.CALENDRIER, false, AppModule.AGENDA, true));
         }
         if (ctx.session().peut(Permission.CONSULTER_STATS)) {
-            actions.add(action("Statistiques", Icones.Type.STATS, false, AppModule.STATISTIQUES));
+            actions.add(action("Statistiques", Icones.Type.STATS, false, AppModule.STATISTIQUES, false));
         }
         JPanel p = new JPanel(new BorderLayout());
         p.setOpaque(false);
@@ -113,7 +113,7 @@ final class AccueilPanel extends FondPanel {
         return p;
     }
 
-    private JButton action(String texte, Icones.Type icone, boolean principal, AppModule cible) {
+    private JButton action(String texte, Icones.Type icone, boolean principal, AppModule cible, boolean ouvrirDialogue) {
         JButton b = new JButton(texte, new Icones(icone, 16));
         b.setIconTextGap(8);
         b.setPreferredSize(new Dimension(b.getPreferredSize().width + 12, 42));
@@ -121,7 +121,7 @@ final class AccueilPanel extends FondPanel {
             b.putClientProperty("JButton.buttonType", "default");
             b.setFont(b.getFont().deriveFont(Font.BOLD));
         }
-        b.addActionListener(e -> navigation.accept(cible));
+        b.addActionListener(e -> navigation.accept(cible, ouvrirDialogue));
         return b;
     }
 
@@ -359,7 +359,7 @@ final class AccueilPanel extends FondPanel {
         titres.add(compteurFrise);
         haut.add(titres, BorderLayout.WEST);
         JButton voir = new JButton("Ouvrir l'agenda");
-        voir.addActionListener(e -> navigation.accept(AppModule.AGENDA));
+        voir.addActionListener(e -> navigation.accept(AppModule.AGENDA, false));
         haut.add(voir, BorderLayout.EAST);
         carte.add(haut, BorderLayout.NORTH);
         carte.add(frise, BorderLayout.CENTER);
