@@ -11,7 +11,7 @@ import java.util.Map;
 /** Libellé dont la police et la couleur suivent la charte graphique, thème clair ou sombre. */
 final class ThemedLabel extends JLabel {
 
-    enum Style { TITRE, SOUS_TITRE, SECTION, LIBELLE_CHAMP, SECONDAIRE, BARRE_NOM, BARRE_SECONDAIRE }
+    enum Style { CHIFFRE, NOTE, TITRE, SOUS_TITRE, SECTION, LIBELLE_CHAMP, SECONDAIRE, BARRE_NOM, BARRE_SECONDAIRE }
 
     private final Style style;
 
@@ -33,6 +33,14 @@ final class ThemedLabel extends JLabel {
     private void appliquer() {
         Font base = UIManager.getFont("Label.font");
         switch (style) {
+            case CHIFFRE -> {
+                setFont(base.deriveFont(Font.BOLD, 32f));
+                setForeground(Theme.texte());
+            }
+            case NOTE -> {
+                setFont(base.deriveFont(Font.PLAIN, 12f));
+                setForeground(Theme.texteSecondaire());
+            }
             case TITRE -> {
                 setFont(base.deriveFont(Font.BOLD, 26f));
                 setForeground(Theme.texte());
@@ -57,7 +65,7 @@ final class ThemedLabel extends JLabel {
             }
             case BARRE_NOM -> {
                 setFont(base.deriveFont(Font.BOLD, 14f));
-                setForeground(Color.WHITE);
+                setForeground(Theme.texte());
             }
             case BARRE_SECONDAIRE -> {
                 setFont(base.deriveFont(Font.PLAIN, 12f));

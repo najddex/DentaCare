@@ -24,12 +24,13 @@ import java.util.prefs.Preferences;
 public final class Theme {
 
     // Couleurs de marque et d'état (identiques dans les deux thèmes)
-    public static final Color BLEU_PROFOND = new Color(0x0B3C5D);
-    public static final Color TURQUOISE = new Color(0x1CC5B7);
-    public static final Color BLEU_GLACIER = new Color(0xE3F4F8);
-    public static final Color SUCCES = new Color(0x2E9E6B);
-    public static final Color AVERTISSEMENT = new Color(0xF2A93B);
-    public static final Color ERREUR = new Color(0xD64545);
+    public static final Color BLEU_PROFOND = new Color(0x0F172A);
+    /** Bleu d'accent (boutons, éléments actifs, graphiques). Le nom historique est conservé. */
+    public static final Color TURQUOISE = new Color(0x2563EB);
+    public static final Color BLEU_GLACIER = new Color(0xEAF1FF);
+    public static final Color SUCCES = new Color(0x16A34A);
+    public static final Color AVERTISSEMENT = new Color(0xF59E0B);
+    public static final Color ERREUR = new Color(0xE11D48);
 
     private static final String PREF_SOMBRE = "theme.sombre";
     private static boolean sombre;
@@ -40,31 +41,41 @@ public final class Theme {
     // ------------------------------------------------------------ couleurs dépendantes du thème
 
     public static Color fond() {
-        return sombre ? new Color(0x0A1A24) : new Color(0xF5FAFC);
+        return sombre ? new Color(0x0B1220) : new Color(0xF1F2F5);
     }
 
     public static Color surface() {
-        return sombre ? new Color(0x112634) : Color.WHITE;
+        return sombre ? new Color(0x131C2E) : Color.WHITE;
     }
 
     public static Color texte() {
-        return sombre ? new Color(0xE6F1F6) : new Color(0x14212B);
+        return sombre ? new Color(0xE8EDF6) : new Color(0x111827);
     }
 
     public static Color texteSecondaire() {
-        return sombre ? new Color(0x8FAAB9) : new Color(0x5A6C7A);
+        return sombre ? new Color(0x93A1B8) : new Color(0x6B7280);
     }
 
     public static Color bordure() {
-        return sombre ? new Color(0x1E3948) : new Color(0xDCE8EE);
+        return sombre ? new Color(0x222E47) : new Color(0xE5E7EB);
+    }
+
+    /** Couleur d'accentuation (bleu), un peu plus claire en thème sombre. */
+    public static Color accent() {
+        return sombre ? new Color(0x4F8BFF) : TURQUOISE;
+    }
+
+    /** Fond doux de l'accent : élément de menu actif, pastilles. */
+    public static Color accentDoux() {
+        return sombre ? new Color(0x1B2B52) : BLEU_GLACIER;
     }
 
     public static Color barreLaterale() {
-        return sombre ? new Color(0x07121A) : BLEU_PROFOND;
+        return surface();
     }
 
     public static Color barreLateraleTexte() {
-        return sombre ? new Color(0x8FAAB9) : new Color(0xB9D3E0);
+        return texteSecondaire();
     }
 
     public static boolean isSombre() {
@@ -104,40 +115,46 @@ public final class Theme {
 
     private static void appliquer() {
         Map<String, String> variables = new HashMap<>();
-        variables.put("@accentColor", "#1CC5B7");
-        variables.put("@background", sombre ? "#0A1A24" : "#F5FAFC");
-        variables.put("@foreground", sombre ? "#E6F1F6" : "#14212B");
+        variables.put("@accentColor", sombre ? "#4F8BFF" : "#2563EB");
+        variables.put("@background", sombre ? "#0B1220" : "#F1F2F5");
+        variables.put("@foreground", sombre ? "#E8EDF6" : "#111827");
         FlatLaf.setGlobalExtraDefaults(variables);
 
         // Composants : coins arrondis (rayon 10 px), barres de défilement fines
-        UIManager.put("Button.arc", 10);
-        UIManager.put("Component.arc", 10);
-        UIManager.put("TextComponent.arc", 10);
+        UIManager.put("Button.arc", 999);
+        UIManager.put("Component.arc", 14);
+        UIManager.put("TextComponent.arc", 14);
         UIManager.put("Component.focusWidth", 1);
         UIManager.put("ScrollBar.thumbArc", 999);
         UIManager.put("ScrollBar.thumbInsets", new Insets(2, 2, 2, 2));
 
-        // Tableaux : lignes zébrées, marges, survol/sélection turquoise discrets, pas de grille
+        // Tableaux : lignes zébrées, marges, sélection bleutée, pas de grille
         UIManager.put("Table.cellMargins", new Insets(4, 14, 4, 14));
-        UIManager.put("Table.alternateRowColor", Color.decode(sombre ? "#0E202C" : "#EDF6F9"));
-        UIManager.put("Table.selectionBackground", Color.decode(sombre ? "#136C69" : "#BFEFEA"));
-        UIManager.put("Table.selectionInactiveBackground", Color.decode(sombre ? "#136C69" : "#BFEFEA"));
-        UIManager.put("Table.selectionForeground", Color.decode(sombre ? "#FFFFFF" : "#0B3C5D"));
+        UIManager.put("Table.background", surface());
+        UIManager.put("Table.alternateRowColor", Color.decode(sombre ? "#16213A" : "#F8F9FB"));
+        UIManager.put("Table.selectionBackground", Color.decode(sombre ? "#223A6B" : "#DBE7FF"));
+        UIManager.put("Table.selectionInactiveBackground", Color.decode(sombre ? "#223A6B" : "#DBE7FF"));
+        UIManager.put("Table.selectionForeground", Color.decode(sombre ? "#FFFFFF" : "#1E3A8A"));
         UIManager.put("Table.showHorizontalLines", false);
         UIManager.put("Table.showVerticalLines", false);
         UIManager.put("Table.intercellSpacing", new java.awt.Dimension(0, 0));
         UIManager.put("TableHeader.height", 40);
-        UIManager.put("TableHeader.background", Color.decode(sombre ? "#10242F" : "#E3F4F8"));
-        UIManager.put("TableHeader.foreground", Color.decode(sombre ? "#9FB6C3" : "#4B6272"));
-        UIManager.put("TableHeader.separatorColor", Color.decode(sombre ? "#10242F" : "#E3F4F8"));
-        UIManager.put("TableHeader.bottomSeparatorColor", Color.decode(sombre ? "#1E3A49" : "#C9E3EA"));
-        UIManager.put("TabbedPane.selectedBackground", Color.decode(sombre ? "#10242F" : "#E3F4F8"));
-        UIManager.put("TabbedPane.underlineColor", TURQUOISE);
+        UIManager.put("TableHeader.background", Color.decode(sombre ? "#1A2540" : "#F3F4F6"));
+        UIManager.put("TableHeader.foreground", Color.decode(sombre ? "#93A1B8" : "#6B7280"));
+        UIManager.put("TableHeader.separatorColor", Color.decode(sombre ? "#1A2540" : "#F3F4F6"));
+        UIManager.put("TableHeader.bottomSeparatorColor", Color.decode(sombre ? "#222E47" : "#E5E7EB"));
+        UIManager.put("TabbedPane.selectedBackground", surface());
+        UIManager.put("TabbedPane.underlineColor", accent());
         UIManager.put("TabbedPane.tabHeight", 40);
 
         // Bouton principal : fond turquoise, texte bleu profond (charte § 6)
-        UIManager.put("Button.default.background", TURQUOISE);
-        UIManager.put("Button.default.foreground", BLEU_PROFOND);
+        UIManager.put("Button.default.background", accent());
+        UIManager.put("Button.default.foreground", Color.WHITE);
+        UIManager.put("Button.background", surface());
+        UIManager.put("Button.borderColor", bordure());
+        UIManager.put("TextField.background", surface());
+        UIManager.put("ComboBox.background", surface());
+        UIManager.put("Panel.background", fond());
 
         // Boîtes de dialogue en français
         UIManager.put("OptionPane.yesButtonText", "Oui");

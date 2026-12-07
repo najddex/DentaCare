@@ -21,10 +21,17 @@ class CardPanel extends JPanel {
     protected void paintComponent(Graphics g) {
         Graphics2D g2 = (Graphics2D) g.create();
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        int rayon = Math.max(arc, 24);
+        int w = getWidth() - 1;
+        int h = getHeight() - 3;
+        if (!Theme.isSombre()) {
+            g2.setColor(new java.awt.Color(17, 24, 39, 10)); // ombre très douce
+            g2.fillRoundRect(0, 2, w, h, rayon, rayon);
+        }
         g2.setColor(Theme.surface());
-        g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, arc, arc);
+        g2.fillRoundRect(0, 0, w, h, rayon, rayon);
         g2.setColor(Theme.bordure());
-        g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, arc, arc);
+        g2.drawRoundRect(0, 0, w, h, rayon, rayon);
         g2.dispose();
         super.paintComponent(g);
     }

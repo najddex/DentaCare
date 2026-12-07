@@ -57,10 +57,10 @@ final class LogoPanel extends JPanel {
 
     private void appliquerStyle() {
         Font base = UIManager.getFont("Label.font");
-        Color denta = (surFondSombre || Theme.isSombre()) ? Color.WHITE : Theme.BLEU_PROFOND;
+        Color denta = surFondSombre || Theme.isSombre() ? Color.WHITE : Theme.BLEU_PROFOND;
         nom.setFont(base.deriveFont(Font.BOLD, taillePolice));
         nom.setText("<html><span style='color:" + hex(denta) + "'>Denta</span>"
-                + "<span style='color:" + hex(Theme.TURQUOISE) + "'>Care</span></html>");
+                + "<span style='color:" + hex(Theme.accent()) + "'>Care</span></html>");
         if (avecSignature) {
             signature.setFont(base.deriveFont(Font.PLAIN, Math.max(8f, taillePolice * 0.32f)));
             signature.setForeground(surFondSombre ? Theme.barreLateraleTexte() : Theme.texteSecondaire());

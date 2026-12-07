@@ -145,8 +145,8 @@ public final class LoginFrame extends JFrame {
         @Override
         protected void paintComponent(Graphics g) {
             Graphics2D g2 = (Graphics2D) g.create();
-            java.awt.Color debut = Theme.isSombre() ? new java.awt.Color(0x07121A) : Theme.BLEU_PROFOND;
-            java.awt.Color fin = Theme.isSombre() ? new java.awt.Color(0x0B3C5D) : new java.awt.Color(0x0F7C80);
+            java.awt.Color debut = Theme.isSombre() ? new java.awt.Color(0x0B1220) : Theme.BLEU_PROFOND;
+            java.awt.Color fin = Theme.isSombre() ? new java.awt.Color(0x1E3A8A) : new java.awt.Color(0x2563EB);
             g2.setPaint(new GradientPaint(0, 0, debut, getWidth(), getHeight(), fin));
             g2.fillRect(0, 0, getWidth(), getHeight());
             g2.dispose();

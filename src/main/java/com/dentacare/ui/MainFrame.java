@@ -12,6 +12,7 @@ import javax.swing.JCheckBox;
 import javax.swing.JComponent;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
+import javax.swing.JTextField;
 import javax.swing.JToggleButton;
 import javax.swing.border.EmptyBorder;
 import java.awt.BorderLayout;
@@ -19,6 +20,8 @@ import java.awt.CardLayout;
 import java.awt.Color;
 import java.awt.Cursor;
 import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
@@ -37,6 +40,7 @@ public final class MainFrame extends JFrame {
     private final Map<AppModule, Supplier<JComponent>> fabriques = new EnumMap<>(AppModule.class);
     private final Map<AppModule, NavButton> boutons = new EnumMap<>(AppModule.class);
     private final Set<AppModule> crees = EnumSet.noneOf(AppModule.class);
+    private final Map<AppModule, JComponent> instances = new EnumMap<>(AppModule.class);
 
     public MainFrame(AppContext ctx) {
         super("DentaCare");
@@ -47,8 +51,11 @@ public final class MainFrame extends JFrame {
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setLayout(new BorderLayout());
         add(creerBarreLaterale(), BorderLayout.WEST);
-        contenu.setBorder(new EmptyBorder(28, 32, 28, 32));
-        add(contenu, BorderLayout.CENTER);
+        contenu.setBorder(new EmptyBorder(8, 32, 28, 32));
+        JPanel droite = new FondPanel(new BorderLayout());
+        droite.add(creerBarreHaute(), BorderLayout.NORTH);
+        droite.add(contenu, BorderLayout.CENTER);
+        add(droite, BorderLayout.CENTER);
 
         afficher(AppModule.ACCUEIL);
         setSize(1280, 800);
@@ -63,7 +70,7 @@ public final class MainFrame extends JFrame {
      */
     private void enregistrerModules() {
         // ---- Sprint 1 : Auth
-        fabriques.put(AppModule.ACCUEIL, () -> new AccueilPanel(ctx));
+        fabriques.put(AppModule.ACCUEIL, () -> new AccueilPanel(ctx, this::afficher));
         fabriques.put(AppModule.UTILISATEURS, () -> new UtilisateursPanel(ctx.authService()));
 
         // ---- Sprint 2 : Patient
@@ -82,7 +89,9 @@ public final class MainFrame extends JFrame {
     private void afficher(AppModule module) {
         if (!crees.contains(module)) {
             Supplier<JComponent> fabrique = fabriques.getOrDefault(module, () -> new ModulePlaceholderPanel(module));
-            contenu.add(fabrique.get(), module.name());
+            JComponent ecran = fabrique.get();
+            instances.put(module, ecran);
+            contenu.add(ecran, module.name());
             crees.add(module);
         }
         cartes.show(contenu, module.name());
@@ -100,7 +109,7 @@ public final class MainFrame extends JFrame {
         barre.setPreferredSize(new Dimension(250, 0));
         barre.setBorder(new EmptyBorder(24, 16, 20, 16));
 
-        LogoPanel logo = new LogoPanel(34, true, false);
+        LogoPanel logo = new LogoPanel(34, false, false);
         logo.setBorder(new EmptyBorder(0, 6, 24, 0));
         barre.add(logo, BorderLayout.NORTH);
 
@@ -108,11 +117,18 @@ public final class MainFrame extends JFrame {
         navigation.setOpaque(false);
         navigation.setLayout(new BoxLayout(navigation, BoxLayout.Y_AXIS));
         ButtonGroup groupe = new ButtonGroup();
+        navigation.add(section("MENU"));
+        boolean sectionAdmin = false;
         for (AppModule module : AppModule.values()) {
             if (!module.accessiblePour(ctx.session())) {
                 continue;
             }
-            NavButton b = new NavButton(module.getLibelle());
+            if (module == AppModule.UTILISATEURS && !sectionAdmin) {
+                sectionAdmin = true;
+                navigation.add(Box.createVerticalStrut(14));
+                navigation.add(section("ADMINISTRATION"));
+            }
+            NavButton b = new NavButton(module.getLibelle(), iconeDe(module));
             b.addActionListener(e -> afficher(module));
             groupe.add(b);
             boutons.put(module, b);
@@ -122,6 +138,90 @@ public final class MainFrame extends JFrame {
         barre.add(navigation, BorderLayout.CENTER);
         barre.add(creerPiedBarre(), BorderLayout.SOUTH);
         return barre;
+    }
+
+    private static ThemedLabel section(String texte) {
+        ThemedLabel l = new ThemedLabel(texte, ThemedLabel.Style.LIBELLE_CHAMP);
+        l.setBorder(new EmptyBorder(6, 14, 8, 0));
+        l.setAlignmentX(LEFT_ALIGNMENT);
+        return l;
+    }
+
+    private static Icones iconeDe(AppModule m) {
+        Icones.Type t = switch (m) {
+            case ACCUEIL -> Icones.Type.ACCUEIL;
+            case PATIENTS -> Icones.Type.PATIENTS;
+            case AGENDA -> Icones.Type.AGENDA;
+            case FINANCE -> Icones.Type.FINANCE;
+            case STATISTIQUES -> Icones.Type.STATS;
+            default -> Icones.Type.UTILISATEURS;
+        };
+        return new Icones(t, 20);
+    }
+
+    /** Barre du haut : recherche globale de patients + carte de l'utilisateur connecté. */
+    private JPanel creerBarreHaute() {
+        JPanel barre = new FondPanel(new BorderLayout(16, 0));
+        barre.setBorder(new EmptyBorder(18, 32, 10, 32));
+
+        JTextField recherche = new JTextField();
+        recherche.putClientProperty("JTextField.placeholderText", "Rechercher un patient (nom, téléphone, n° de dossier)…");
+        recherche.putClientProperty("JTextField.leadingIcon", new Icones(Icones.Type.RECHERCHE, 18));
+        recherche.putClientProperty("JTextField.showClearButton", true);
+        recherche.putClientProperty("JComponent.roundRect", true);
+        recherche.setPreferredSize(new Dimension(460, 42));
+        recherche.addActionListener(e -> {
+            String texte = recherche.getText();
+            if (ctx.session().peut(com.dentacare.security.Permission.CREER_MODIFIER_PATIENT)) {
+                afficher(AppModule.PATIENTS);
+                if (instances.get(AppModule.PATIENTS) instanceof PatientPanel pp) {
+                    pp.rechercher(texte);
+                }
+            }
+        });
+        JPanel gauche = new FondPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        gauche.add(recherche);
+        barre.add(gauche, BorderLayout.WEST);
+
+        Utilisateur u = ctx.session().getUtilisateur();
+        barre.add(new CarteUtilisateur(u), BorderLayout.EAST);
+        return barre;
+    }
+
+    /** Pastille d'initiales + nom + rôle (haut à droite). */
+    private static final class CarteUtilisateur extends JPanel {
+        private final String initiales;
+
+        CarteUtilisateur(Utilisateur u) {
+            super(new BorderLayout(10, 0));
+            setOpaque(false);
+            String[] mots = u.getNomComplet().trim().split("\\s+");
+            initiales = (mots[0].substring(0, 1) + (mots.length > 1 ? mots[mots.length - 1].substring(0, 1) : "")).toUpperCase();
+            JPanel textes = new JPanel();
+            textes.setOpaque(false);
+            textes.setLayout(new BoxLayout(textes, BoxLayout.Y_AXIS));
+            textes.add(new ThemedLabel(u.getNomComplet(), ThemedLabel.Style.BARRE_NOM));
+            textes.add(new ThemedLabel(u.getRole().getLibelle(), ThemedLabel.Style.NOTE));
+            JPanel avatar = new JPanel() {
+                @Override
+                protected void paintComponent(Graphics g) {
+                    Graphics2D g2 = (Graphics2D) g.create();
+                    g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                    g2.setColor(Theme.accent());
+                    g2.fillOval(0, 0, getWidth() - 1, getHeight() - 1);
+                    g2.setColor(Color.WHITE);
+                    g2.setFont(getFont().deriveFont(Font.BOLD, 14f));
+                    java.awt.FontMetrics fm = g2.getFontMetrics();
+                    g2.drawString(initiales, (getWidth() - fm.stringWidth(initiales)) / 2,
+                            (getHeight() + fm.getAscent() - fm.getDescent()) / 2);
+                    g2.dispose();
+                }
+            };
+            avatar.setOpaque(false);
+            avatar.setPreferredSize(new Dimension(42, 42));
+            add(avatar, BorderLayout.WEST);
+            add(textes, BorderLayout.CENTER);
+        }
     }
 
     private JPanel creerPiedBarre() {
@@ -168,21 +268,22 @@ public final class MainFrame extends JFrame {
         }
     }
 
-    /** Bouton de navigation : actif = fond turquoise + texte bleu profond, coins de 10 px. */
+    /** Bouton de navigation : icône + texte ; actif = fond bleu doux, texte bleu, coins arrondis. */
     private static final class NavButton extends JToggleButton {
 
-        NavButton(String texte) {
-            super(texte);
+        NavButton(String texte, Icones icone) {
+            super(texte, icone);
             setContentAreaFilled(false);
             setBorderPainted(false);
             setFocusPainted(false);
             setOpaque(false);
             setRolloverEnabled(true);
             setHorizontalAlignment(LEFT);
-            setBorder(new EmptyBorder(11, 16, 11, 16));
+            setIconTextGap(12);
+            setBorder(new EmptyBorder(11, 14, 11, 14));
             setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
             setAlignmentX(LEFT_ALIGNMENT);
-            setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
+            setMaximumSize(new Dimension(Integer.MAX_VALUE, 46));
             addItemListener(e -> actualiserCouleur());
             actualiserCouleur();
         }
@@ -196,7 +297,8 @@ public final class MainFrame extends JFrame {
         }
 
         private void actualiserCouleur() {
-            setForeground(isSelected() ? Theme.BLEU_PROFOND : Theme.barreLateraleTexte());
+            setForeground(isSelected() ? Theme.accent() : Theme.barreLateraleTexte());
+            setFont(getFont().deriveFont(isSelected() ? Font.BOLD : Font.PLAIN));
         }
 
         @Override
@@ -204,11 +306,13 @@ public final class MainFrame extends JFrame {
             Graphics2D g2 = (Graphics2D) g.create();
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             if (isSelected()) {
-                g2.setColor(Theme.TURQUOISE);
-                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 10, 10);
+                g2.setColor(Theme.accentDoux());
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 14, 14);
+                g2.setColor(Theme.accent());
+                g2.fillRoundRect(0, 10, 4, getHeight() - 20, 4, 4);
             } else if (getModel().isRollover()) {
-                g2.setColor(new Color(255, 255, 255, 24));
-                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 10, 10);
+                g2.setColor(Theme.fond());
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 14, 14);
             }
             g2.dispose();
             super.paintComponent(g);
@@ -245,9 +349,9 @@ public final class MainFrame extends JFrame {
 
         private void appliquer() {
             setContentAreaFilled(false);
-            setForeground(Color.WHITE);
+            setForeground(Theme.texte());
             setBorder(BorderFactory.createCompoundBorder(
-                    BorderFactory.createLineBorder(new Color(255, 255, 255, 80), 1, true),
+                    BorderFactory.createLineBorder(Theme.bordure(), 1, true),
                     new EmptyBorder(8, 14, 8, 14)));
         }
     }

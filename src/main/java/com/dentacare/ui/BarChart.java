@@ -1,6 +1,8 @@
 package com.dentacare.ui;
 
 import javax.swing.JComponent;
+import java.awt.BasicStroke;
+import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
@@ -9,11 +11,16 @@ import java.awt.RenderingHints;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** Histogramme minimal (barres verticales) aux couleurs de la charte, sans bibliothèque externe. */
+/**
+ * Histogramme moderne : barres arrondies bleu clair, grille en pointillés, barre mise en avant
+ * (la dernière, ou la plus haute) en bleu plein avec une bulle de valeur au-dessus.
+ */
 final class BarChart extends JComponent {
 
     private Map<String, Double> valeurs = new LinkedHashMap<>();
     private String messageVide = "Aucune donnée sur la période";
+    private boolean surlignerMax;
+    private java.util.function.DoubleFunction<String> format = v -> String.valueOf(Math.round(v));
 
     BarChart() {
         setPreferredSize(new Dimension(300, 200));
@@ -25,42 +32,97 @@ final class BarChart extends JComponent {
         repaint();
     }
 
+    /** true : met en avant la barre la plus haute ; false (défaut) : la dernière. */
+    void setSurlignerMax(boolean surlignerMax) {
+        this.surlignerMax = surlignerMax;
+    }
+
+    void setFormat(java.util.function.DoubleFunction<String> format) {
+        this.format = format;
+    }
+
+    private static String court(double v) {
+        if (v >= 1_000_000) {
+            return String.format("%.1fM", v / 1_000_000);
+        }
+        return v >= 1000 ? Math.round(v / 1000.0) + "K" : String.valueOf(Math.round(v));
+    }
+
     @Override
     protected void paintComponent(Graphics g) {
         Graphics2D g2 = (Graphics2D) g.create();
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        g2.setFont(getFont().deriveFont(12f));
         FontMetrics fm = g2.getFontMetrics();
         int w = getWidth();
         int h = getHeight();
-        g2.setColor(Theme.texteSecondaire());
         if (valeurs.isEmpty() || valeurs.values().stream().allMatch(v -> v == 0)) {
+            g2.setColor(Theme.texteSecondaire());
             g2.drawString(messageVide, (w - fm.stringWidth(messageVide)) / 2, h / 2);
             g2.dispose();
             return;
         }
         double max = valeurs.values().stream().mapToDouble(Double::doubleValue).max().orElse(1);
+        double plafond = max * 1.15;
+        int gauche = fm.stringWidth(court(plafond)) + 14;
+        int haut = 30;
         int bas = h - 26;
-        int haut = 22;
+        int zone = w - gauche - 6;
+
+        // grille
+        g2.setStroke(new BasicStroke(1f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 10f, new float[]{3f, 4f}, 0f));
+        for (int i = 0; i <= 3; i++) {
+            int y = bas - (bas - haut) * i / 3;
+            g2.setColor(Theme.bordure());
+            g2.drawLine(gauche, y, w - 4, y);
+            g2.setColor(Theme.texteSecondaire());
+            String e = court(plafond * i / 3);
+            g2.drawString(e, gauche - 8 - fm.stringWidth(e), y + 4);
+        }
+        g2.setStroke(new BasicStroke(1f));
+
         int n = valeurs.size();
-        int pas = Math.max(1, (w - 20) / n);
-        int largeur = Math.min(56, pas - 12);
-        int x = 10 + (w - 20 - pas * n) / 2;
-        g2.setColor(Theme.bordure());
-        g2.drawLine(8, bas, w - 8, bas);
+        int pas = Math.max(1, zone / n);
+        int largeur = Math.min(46, Math.max(10, pas - 14));
+        int x = gauche + (zone - pas * n) / 2;
+        int cible = 0;
+        if (surlignerMax) {
+            int i = 0;
+            double best = -1;
+            for (double v : valeurs.values()) {
+                if (v > best) {
+                    best = v;
+                    cible = i;
+                }
+                i++;
+            }
+        } else {
+            cible = n - 1;
+        }
+        int i = 0;
         for (Map.Entry<String, Double> e : valeurs.entrySet()) {
-            int hauteur = (int) Math.round((bas - haut) * (e.getValue() / max));
+            int hauteur = (int) Math.round((bas - haut) * (e.getValue() / plafond));
+            hauteur = Math.max(hauteur, 4);
             int bx = x + (pas - largeur) / 2;
-            g2.setColor(Theme.TURQUOISE);
-            g2.fillRoundRect(bx, bas - hauteur, largeur, Math.max(hauteur, 2), 6, 6);
-            g2.setColor(Theme.texte());
-            String valeur = e.getValue() == Math.floor(e.getValue())
-                    ? String.valueOf(e.getValue().longValue()) : String.format("%.0f", e.getValue());
-            g2.drawString(valeur, bx + (largeur - fm.stringWidth(valeur)) / 2, bas - hauteur - 4);
+            boolean actif = i == cible;
+            g2.setColor(actif ? Theme.accent() : (Theme.isSombre() ? new Color(0x24365F) : new Color(0xC7D8FF)));
+            g2.fillRoundRect(bx, bas - hauteur, largeur, hauteur, largeur, largeur);
+            if (actif) {
+                String v = format.apply(e.getValue());
+                int pw = fm.stringWidth(v) + 20;
+                int px = Math.max(gauche, Math.min(w - pw - 2, bx + largeur / 2 - pw / 2));
+                int py = Math.max(0, bas - hauteur - 30);
+                g2.setColor(Theme.accent());
+                g2.fillRoundRect(px, py, pw, 24, 24, 24);
+                g2.setColor(Color.WHITE);
+                g2.drawString(v, px + 10, py + 16);
+            }
             g2.setColor(Theme.texteSecondaire());
             String etiquette = e.getKey();
-            g2.drawString(etiquette, bx + (largeur - fm.stringWidth(etiquette)) / 2, h - 8);
+            g2.drawString(etiquette, bx + (largeur - fm.stringWidth(etiquette)) / 2, h - 7);
             x += pas;
+            i++;
         }
         g2.dispose();
     }

@@ -110,6 +110,12 @@ final class PatientPanel extends FondPanel {
         charger();
     }
 
+    /** Appelée par la recherche globale de la barre du haut. */
+    void rechercher(String texte) {
+        recherche.setText(texte);
+        charger();
+    }
+
     private void charger() {
         String texte = recherche.getText();
         boolean inclure = archives.isSelected();
