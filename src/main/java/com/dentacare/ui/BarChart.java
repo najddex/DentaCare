@@ -22,13 +22,54 @@ final class BarChart extends JComponent {
     private boolean surlignerMax;
     private java.util.function.DoubleFunction<String> format = v -> String.valueOf(Math.round(v));
 
+    private double progression = 1;
+    private int survol = -1;
+    private int[] debuts = new int[0];
+    private int largeurBarre;
+    private final javax.swing.Timer animation = new javax.swing.Timer(15, null);
+    private long debutAnimation;
+
     BarChart() {
         setPreferredSize(new Dimension(300, 200));
+        animation.addActionListener(e -> {
+            double t = Math.min(1, (System.currentTimeMillis() - debutAnimation) / 550.0);
+            progression = 1 - Math.pow(1 - t, 3); // ralentissement progressif
+            repaint();
+            if (t >= 1) {
+                animation.stop();
+            }
+        });
+        addMouseMotionListener(new java.awt.event.MouseMotionAdapter() {
+            @Override
+            public void mouseMoved(java.awt.event.MouseEvent e) {
+                int trouve = -1;
+                for (int i = 0; i < debuts.length; i++) {
+                    if (e.getX() >= debuts[i] - 4 && e.getX() <= debuts[i] + largeurBarre + 4) {
+                        trouve = i;
+                    }
+                }
+                if (trouve != survol) {
+                    survol = trouve;
+                    setCursor(java.awt.Cursor.getPredefinedCursor(trouve >= 0 ? java.awt.Cursor.HAND_CURSOR : java.awt.Cursor.DEFAULT_CURSOR));
+                    repaint();
+                }
+            }
+        });
+        addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override
+            public void mouseExited(java.awt.event.MouseEvent e) {
+                survol = -1;
+                repaint();
+            }
+        });
     }
 
     void setValeurs(Map<String, Double> valeurs, String messageVide) {
         this.valeurs = new LinkedHashMap<>(valeurs);
         this.messageVide = messageVide;
+        progression = 0;
+        debutAnimation = System.currentTimeMillis();
+        animation.restart();
         repaint();
     }
 
@@ -100,15 +141,21 @@ final class BarChart extends JComponent {
         } else {
             cible = n - 1;
         }
+        if (survol >= 0 && survol < n) {
+            cible = survol; // la barre survolée prend la vedette
+        }
+        debuts = new int[n];
+        largeurBarre = largeur;
         int i = 0;
         for (Map.Entry<String, Double> e : valeurs.entrySet()) {
-            int hauteur = (int) Math.round((bas - haut) * (e.getValue() / plafond));
+            int hauteur = (int) Math.round((bas - haut) * (e.getValue() / plafond) * progression);
             hauteur = Math.max(hauteur, 4);
             int bx = x + (pas - largeur) / 2;
+            debuts[i] = bx;
             boolean actif = i == cible;
             g2.setColor(actif ? Theme.accent() : (Theme.isSombre() ? new Color(0x24365F) : new Color(0xC7D8FF)));
             g2.fillRoundRect(bx, bas - hauteur, largeur, hauteur, largeur, largeur);
-            if (actif) {
+            if (actif && progression > 0.6) {
                 String v = format.apply(e.getValue());
                 int pw = fm.stringWidth(v) + 20;
                 int px = Math.max(gauche, Math.min(w - pw - 2, bx + largeur / 2 - pw / 2));

@@ -15,14 +15,29 @@ final class RingGauge extends JComponent {
     private double pourcentage;
     private String legende = "";
 
+    private double affiche;
+    private double depart;
+    private long debut;
+    private final javax.swing.Timer animation = new javax.swing.Timer(15, null);
+
     RingGauge() {
         setPreferredSize(new Dimension(120, 120));
+        animation.addActionListener(e -> {
+            double t = Math.min(1, (System.currentTimeMillis() - debut) / 700.0);
+            affiche = depart + (pourcentage - depart) * (1 - Math.pow(1 - t, 3));
+            repaint();
+            if (t >= 1) {
+                animation.stop();
+            }
+        });
     }
 
     void set(double pourcentage, String legende) {
         this.pourcentage = Math.max(0, Math.min(100, pourcentage));
         this.legende = legende;
-        repaint();
+        depart = affiche;
+        debut = System.currentTimeMillis();
+        animation.restart();
     }
 
     @Override
@@ -37,8 +52,8 @@ final class RingGauge extends JComponent {
         g2.setColor(Theme.accentDoux());
         g2.draw(new Arc2D.Double(x, y, d, d, 0, 360, Arc2D.OPEN));
         g2.setColor(Theme.accent());
-        g2.draw(new Arc2D.Double(x, y, d, d, 90, -360 * pourcentage / 100.0, Arc2D.OPEN));
-        String v = Math.round(pourcentage) + "%";
+        g2.draw(new Arc2D.Double(x, y, d, d, 90, -360 * affiche / 100.0, Arc2D.OPEN));
+        String v = Math.round(affiche) + "%";
         g2.setColor(Theme.texte());
         g2.setFont(getFont().deriveFont(java.awt.Font.BOLD, 22f));
         FontMetrics fm = g2.getFontMetrics();

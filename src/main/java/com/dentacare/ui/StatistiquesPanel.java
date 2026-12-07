@@ -50,6 +50,8 @@ final class StatistiquesPanel extends FondPanel {
         JButton appliquer = Pages.principal("Appliquer");
         appliquer.addActionListener(e -> charger());
         exporter.addActionListener(e -> exporter());
+        debut.addActionListener(e -> charger());
+        fin.addActionListener(e -> charger());
         exporter.setEnabled(false);
 
         JPanel periode = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
@@ -58,6 +60,9 @@ final class StatistiquesPanel extends FondPanel {
         periode.add(debut);
         periode.add(new ThemedLabel("AU", ThemedLabel.Style.LIBELLE_CHAMP));
         periode.add(fin);
+        periode.add(raccourci("30 j", 30));
+        periode.add(raccourci("3 mois", 90));
+        periode.add(raccourci("Année", -1));
         periode.add(appliquer);
         periode.add(exporter);
         add(Pages.entete("Statistiques", "Analyse de l'activité du cabinet sur une période", periode), BorderLayout.NORTH);
@@ -83,6 +88,18 @@ final class StatistiquesPanel extends FondPanel {
         defilement.setOpaque(false);
         add(defilement, BorderLayout.CENTER);
         charger();
+    }
+
+    /** Période prédéfinie : n derniers jours, ou -1 = depuis le 1er janvier. Recalcule tout de suite. */
+    private JButton raccourci(String texte, int jours) {
+        JButton b = new JButton(texte);
+        b.addActionListener(e -> {
+            LocalDate aujourdhui = LocalDate.now();
+            debut.setText(Formats.date(jours < 0 ? aujourdhui.withDayOfYear(1) : aujourdhui.minusDays(jours)));
+            fin.setText(Formats.date(aujourdhui));
+            charger();
+        });
+        return b;
     }
 
     private static JPanel carteGraphique(String titre, BarChart graphique) {
@@ -113,7 +130,14 @@ final class StatistiquesPanel extends FondPanel {
             Pages.erreur(this, e);
             return;
         }
-        UiTask.executer(() -> service.rapport(d, f), this::afficher, t -> Pages.erreur(this, t));
+        setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.WAIT_CURSOR));
+        UiTask.executer(() -> service.rapport(d, f), r -> {
+            setCursor(java.awt.Cursor.getDefaultCursor());
+            afficher(r);
+        }, t -> {
+            setCursor(java.awt.Cursor.getDefaultCursor());
+            Pages.erreur(this, t);
+        });
     }
 
     private void afficher(Rapport r) {
@@ -136,6 +160,7 @@ final class StatistiquesPanel extends FondPanel {
         graphPatients.setValeurs(pat, "Aucun nouveau patient");
         Map<String, Double> actes = new LinkedHashMap<>();
         r.topActes().forEach((a, n) -> actes.put(a.length() > 10 ? a.substring(0, 9) + "…" : a, n.doubleValue()));
+        graphActes.setSurlignerMax(true);
         graphActes.setValeurs(actes, "Aucun acte facturé");
     }
 
