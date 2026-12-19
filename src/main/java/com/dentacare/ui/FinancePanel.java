@@ -82,13 +82,6 @@ final class FinancePanel extends FondPanel {
         nouvelle.addActionListener(e -> nouvelleFacture());
         detail.addActionListener(e -> ouvrirDetail(factureSelectionnee(tableFactures, factures)));
         supprimer.addActionListener(e -> supprimerFacture());
-        detail.setEnabled(false);
-        supprimer.setEnabled(false);
-        tableFactures.getSelectionModel().addListSelectionListener(e -> {
-            boolean s = factureSelectionnee(tableFactures, factures) != null;
-            detail.setEnabled(s);
-            supprimer.setEnabled(s);
-        });
         Pages.colorer(tableFactures, 6, FinancePanel::couleurStatut);
         for (int c = 3; c <= 5; c++) {
             Pages.alignerADroite(tableFactures, c);
@@ -98,10 +91,7 @@ final class FinancePanel extends FondPanel {
 
     private JPanel ongletImpayes() {
         JButton voir = new JButton("Détail / paiement");
-        voir.setEnabled(false);
         voir.addActionListener(e -> ouvrirDetail(factureSelectionnee(tableImpayes, impayes)));
-        tableImpayes.getSelectionModel().addListSelectionListener(e ->
-                voir.setEnabled(factureSelectionnee(tableImpayes, impayes) != null));
         Pages.colorer(tableImpayes, 6, FinancePanel::couleurStatut);
         for (int c = 3; c <= 5; c++) {
             Pages.alignerADroite(tableImpayes, c);
@@ -117,15 +107,15 @@ final class FinancePanel extends FondPanel {
         boolean admin = session.peut(Permission.GERER_CATALOGUE);
         JButton nouveau = Pages.principal("+ Nouvel acte");
         nouveau.addActionListener(e -> dialogueActe(null));
-        modifierActe.addActionListener(e -> dialogueActe(acteSelectionne()));
-        supprimerActe.addActionListener(e -> supprimerActe());
-        modifierActe.setEnabled(false);
-        supprimerActe.setEnabled(false);
-        tableCatalogue.getSelectionModel().addListSelectionListener(e -> {
-            boolean s = acteSelectionne() != null;
-            modifierActe.setEnabled(s);
-            supprimerActe.setEnabled(s);
+        modifierActe.addActionListener(e -> {
+            Acte a = acteSelectionne();
+            if (a == null) {
+                Toast.indice(this, "Sélectionnez d'abord un acte dans le catalogue");
+            } else {
+                dialogueActe(a);
+            }
         });
+        supprimerActe.addActionListener(e -> supprimerActe());
         Pages.alignerADroite(tableCatalogue, 1);
         JPanel haut = new JPanel(new BorderLayout());
         haut.setOpaque(false);
@@ -222,6 +212,7 @@ final class FinancePanel extends FondPanel {
 
     private void ouvrirDetail(Facture f) {
         if (f == null) {
+            Toast.indice(this, "Sélectionnez d'abord une facture dans la liste");
             return;
         }
         Window fenetre = SwingUtilities.getWindowAncestor(this);
@@ -237,13 +228,20 @@ final class FinancePanel extends FondPanel {
 
     private void supprimerFacture() {
         Facture f = factureSelectionnee(tableFactures, factures);
-        if (f == null || !Pages.confirmer(this, "Supprimer la facture " + f.getNumero() + " ? Les actes réalisés redeviendront « à facturer ».", "Supprimer la facture")) {
+        if (f == null) {
+            Toast.indice(this, "Sélectionnez d'abord une facture dans la liste");
+            return;
+        }
+        if (!Pages.confirmer(this, "Supprimer la facture " + f.getNumero() + " ? Les actes réalisés redeviendront « à facturer ».", "Supprimer la facture")) {
             return;
         }
         UiTask.executer(() -> {
             service.supprimerFacture(f.getId());
             return Boolean.TRUE;
-        }, ok -> tout(), t -> Pages.erreur(this, t));
+        }, ok -> {
+            tout();
+            Toast.succes(this, "Facture supprimée");
+        }, t -> Pages.erreur(this, t));
     }
 
     private void dialogueActe(Acte existant) {
@@ -257,12 +255,19 @@ final class FinancePanel extends FondPanel {
 
     private void supprimerActe() {
         Acte a = acteSelectionne();
-        if (a == null || !Pages.confirmer(this, "Supprimer l'acte « " + a.getLibelle() + " » du catalogue ?", "Supprimer l'acte")) {
+        if (a == null) {
+            Toast.indice(this, "Sélectionnez d'abord un acte dans le catalogue");
+            return;
+        }
+        if (!Pages.confirmer(this, "Supprimer l'acte « " + a.getLibelle() + " » du catalogue ?", "Supprimer l'acte")) {
             return;
         }
         UiTask.executer(() -> {
             service.supprimerActe(a.getId());
             return Boolean.TRUE;
-        }, ok -> chargerCatalogue(), t -> Pages.erreur(this, t));
+        }, ok -> {
+            chargerCatalogue();
+            Toast.succes(this, "Acte supprimé");
+        }, t -> Pages.erreur(this, t));
     }
 }

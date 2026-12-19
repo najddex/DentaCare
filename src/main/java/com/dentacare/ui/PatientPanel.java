@@ -147,9 +147,6 @@ final class PatientPanel extends FondPanel {
 
     private void actualiserBoutons() {
         Patient p = selection();
-        modifier.setEnabled(p != null);
-        dossier.setEnabled(p != null);
-        archiver.setEnabled(p != null);
         archiver.setText(p != null && p.isArchive() ? "Restaurer" : "Archiver");
     }
 
@@ -165,6 +162,7 @@ final class PatientPanel extends FondPanel {
     private void modifierPatient() {
         Patient p = selection();
         if (p == null) {
+            Toast.indice(this, "Sélectionnez d'abord un patient dans la liste");
             return;
         }
         PatientDialog d = new PatientDialog(SwingUtilities.getWindowAncestor(this), service, p);
@@ -177,7 +175,11 @@ final class PatientPanel extends FondPanel {
 
     private void ouvrirDossier() {
         Patient p = selection();
-        if (p == null || !session.peut(Permission.CONSULTER_DOSSIER)) {
+        if (p == null) {
+            Toast.indice(this, "Sélectionnez d'abord un patient dans la liste");
+            return;
+        }
+        if (!session.peut(Permission.CONSULTER_DOSSIER)) {
             return;
         }
         UiTask.executer(() -> service.dossier(p.getId()),
@@ -188,6 +190,7 @@ final class PatientPanel extends FondPanel {
     private void basculerArchive() {
         Patient p = selection();
         if (p == null) {
+            Toast.indice(this, "Sélectionnez d'abord un patient dans la liste");
             return;
         }
         boolean archiverMaintenant = !p.isArchive();

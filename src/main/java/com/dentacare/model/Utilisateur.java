@@ -9,6 +9,10 @@ public class Utilisateur {
     private String nomComplet;
     private Role role;
     private boolean actif = true;
+    private java.time.LocalDateTime derniereConnexion;
+    private String codeSecoursHash;
+    /** Connexion précédente (non persistée) : renseignée à l'ouverture de session pour l'affichage du profil. */
+    private java.time.LocalDateTime connexionPrecedente;
 
     public Utilisateur() {
     }
@@ -18,6 +22,30 @@ public class Utilisateur {
         this.passwordHash = passwordHash;
         this.nomComplet = nomComplet;
         this.role = role;
+    }
+
+    public java.time.LocalDateTime getDerniereConnexion() {
+        return derniereConnexion;
+    }
+
+    public void setDerniereConnexion(java.time.LocalDateTime derniereConnexion) {
+        this.derniereConnexion = derniereConnexion;
+    }
+
+    public java.time.LocalDateTime getConnexionPrecedente() {
+        return connexionPrecedente;
+    }
+
+    public void setConnexionPrecedente(java.time.LocalDateTime connexionPrecedente) {
+        this.connexionPrecedente = connexionPrecedente;
+    }
+
+    public String getCodeSecoursHash() {
+        return codeSecoursHash;
+    }
+
+    public void setCodeSecoursHash(String codeSecoursHash) {
+        this.codeSecoursHash = codeSecoursHash;
     }
 
     public long getId() {

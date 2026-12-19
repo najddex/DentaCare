@@ -74,12 +74,99 @@ public class AuthService {
             throw new AuthenticationException(MESSAGE_ECHEC);
         }
         tentatives.remove(cle);
-        session.ouvrir(trouve.get());
-        return trouve.get();
+        Utilisateur connecte = trouve.get();
+        connecte.setConnexionPrecedente(connecte.getDerniereConnexion());
+        connecte.setDerniereConnexion(java.time.LocalDateTime.now(horloge));
+        try {
+            utilisateurDao.update(connecte);
+        } catch (RuntimeException ignoree) {
+            // la date de dernière connexion n'est pas vitale : on n'empêche pas la connexion
+        }
+        session.ouvrir(connecte);
+        return connecte;
     }
 
     public void logout() {
         session.fermer();
+    }
+
+    // ------------------------------------------------ compte personnel (profil, mot de passe, code de secours)
+
+    /** Change le mot de passe de l'utilisateur connecté après vérification de l'ancien. */
+    public void changerMonMotDePasse(String ancien, String nouveau, String confirmation) {
+        Utilisateur moi = utilisateurConnecte();
+        if (ancien == null || !PasswordHasher.verify(ancien, moi.getPasswordHash())) {
+            throw new ValidationException("L'ancien mot de passe est incorrect.");
+        }
+        validerMotDePasse(nouveau);
+        if (!nouveau.equals(confirmation)) {
+            throw new ValidationException("La confirmation ne correspond pas au nouveau mot de passe.");
+        }
+        if (nouveau.equals(ancien)) {
+            throw new ValidationException("Le nouveau mot de passe doit être différent de l'ancien.");
+        }
+        moi.setPasswordHash(PasswordHasher.hash(nouveau));
+        utilisateurDao.update(moi);
+    }
+
+    /**
+     * Génère un code de secours à usage unique (affiché une seule fois ; seul son hash est conservé).
+     * Il remplace le code précédent et permet de redéfinir le mot de passe sans administrateur.
+     */
+    public String genererCodeSecours(String motDePasse) {
+        Utilisateur moi = utilisateurConnecte();
+        if (motDePasse == null || !PasswordHasher.verify(motDePasse, moi.getPasswordHash())) {
+            throw new ValidationException("Mot de passe incorrect : le code de secours n'a pas été créé.");
+        }
+        String alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+        java.security.SecureRandom hasard = new java.security.SecureRandom();
+        StringBuilder code = new StringBuilder();
+        for (int i = 0; i < 12; i++) {
+            if (i > 0 && i % 4 == 0) {
+                code.append('-');
+            }
+            code.append(alphabet.charAt(hasard.nextInt(alphabet.length())));
+        }
+        moi.setCodeSecoursHash(PasswordHasher.hash(code.toString()));
+        utilisateurDao.update(moi);
+        return code.toString();
+    }
+
+    public boolean aUnCodeSecours() {
+        String hash = utilisateurConnecte().getCodeSecoursHash();
+        return hash != null && !hash.isBlank();
+    }
+
+    /** Mot de passe oublié : identifiant + code de secours (usage unique) + nouveau mot de passe. */
+    public void reinitialiserAvecCode(String login, String code, String nouveau, String confirmation) {
+        String cle = normaliser(login);
+        verifierNonVerrouille(cle);
+        Optional<Utilisateur> trouve = cle.isEmpty() ? Optional.empty() : utilisateurDao.findByLogin(cle);
+        String saisi = code == null ? "" : code.trim().toUpperCase(Locale.ROOT);
+        boolean valide = trouve.isPresent() && trouve.get().isActif()
+                && trouve.get().getCodeSecoursHash() != null && !trouve.get().getCodeSecoursHash().isBlank()
+                && PasswordHasher.verify(saisi, trouve.get().getCodeSecoursHash());
+        if (!valide) {
+            enregistrerEchec(cle);
+            throw new AuthenticationException("Identifiant ou code de secours incorrect.");
+        }
+        validerMotDePasse(nouveau);
+        if (!nouveau.equals(confirmation)) {
+            throw new ValidationException("La confirmation ne correspond pas au nouveau mot de passe.");
+        }
+        Utilisateur u = trouve.get();
+        u.setPasswordHash(PasswordHasher.hash(nouveau));
+        u.setCodeSecoursHash(null); // usage unique
+        utilisateurDao.update(u);
+        tentatives.remove(cle);
+    }
+
+    private Utilisateur utilisateurConnecte() {
+        Utilisateur u = session.getUtilisateur();
+        if (u == null) {
+            throw new AuthenticationException("Session expirée : reconnectez-vous.");
+        }
+        return u;
     }
 
     // ------------------------------------------------ gestion des utilisateurs

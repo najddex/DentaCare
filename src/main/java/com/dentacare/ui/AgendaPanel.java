@@ -165,13 +165,21 @@ final class AgendaPanel extends FondPanel {
 
     private void actualiserBoutons() {
         RendezVous r = selection();
-        boolean actif = r != null && (r.getStatut() == StatutRdv.PLANIFIE || r.getStatut() == StatutRdv.CONFIRME);
-        modifier.setEnabled(actif);
-        confirmer.setEnabled(actif && r.getStatut() == StatutRdv.PLANIFIE);
-        terminer.setEnabled(actif);
-        absent.setEnabled(actif);
-        annuler.setEnabled(actif);
-        actes.setEnabled(r != null && r.getStatut() != StatutRdv.ANNULE && r.getStatut() != StatutRdv.ABSENT);
+        // boutons toujours actifs : le clic explique pourquoi une action n'est pas possible (voir verifier)
+    }
+
+    /** Sélection obligatoire ; si {@code ouvert}, le RDV doit encore être planifié/confirmé. Sinon un message explique. */
+    private RendezVous verifier(boolean ouvert) {
+        RendezVous r = selection();
+        if (r == null) {
+            Toast.indice(this, "Sélectionnez d'abord un rendez-vous dans la liste");
+            return null;
+        }
+        if (ouvert && r.getStatut() != StatutRdv.PLANIFIE && r.getStatut() != StatutRdv.CONFIRME) {
+            Toast.indice(this, "Impossible : ce rendez-vous est déjà « " + r.getStatut().getLibelle().toLowerCase() + " »");
+            return null;
+        }
+        return r;
     }
 
     // ------------------------------------------------------------------ actions
@@ -181,7 +189,7 @@ final class AgendaPanel extends FondPanel {
     }
 
     private void modifierRdv() {
-        RendezVous r = selection();
+        RendezVous r = verifier(true);
         if (r != null) {
             ouvrirDialogue(r);
         }
@@ -208,15 +216,19 @@ final class AgendaPanel extends FondPanel {
     }
 
     private void annulerRdv() {
-        RendezVous r = selection();
+        RendezVous r = verifier(true);
         if (r != null && Pages.confirmer(this, "Annuler le rendez-vous de " + r.getPatient().getNomComplet() + " ? Le créneau sera libéré.", "Annuler le rendez-vous")) {
             statut(StatutRdv.ANNULE);
         }
     }
 
     private void statut(StatutRdv nouveau) {
-        RendezVous r = selection();
+        RendezVous r = verifier(true);
         if (r == null) {
+            return;
+        }
+        if (nouveau == StatutRdv.CONFIRME && r.getStatut() != StatutRdv.PLANIFIE) {
+            Toast.indice(this, "Ce rendez-vous est déjà confirmé");
             return;
         }
         UiTask.executer(() -> service.changerStatut(r.getId(), nouveau), x -> {
@@ -228,6 +240,11 @@ final class AgendaPanel extends FondPanel {
     private void saisirActes() {
         RendezVous r = selection();
         if (r == null) {
+            Toast.indice(this, "Sélectionnez d'abord un rendez-vous dans la liste");
+            return;
+        }
+        if (r.getStatut() == StatutRdv.ANNULE || r.getStatut() == StatutRdv.ABSENT) {
+            Toast.indice(this, "Aucun acte à saisir : rendez-vous " + r.getStatut().getLibelle().toLowerCase());
             return;
         }
         UiTask.executer(service::catalogue, catalogue ->

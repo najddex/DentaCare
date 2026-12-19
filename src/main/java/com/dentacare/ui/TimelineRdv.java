@@ -63,7 +63,7 @@ final class TimelineRdv extends JComponent {
             case TERMINE -> new Color(0x6B7280);
             case ANNULE -> Theme.ERREUR;
             case ABSENT -> Theme.AVERTISSEMENT;
-            default -> Theme.accent();
+            default -> new Color(0x3B82F6);
         };
     }
 

@@ -27,7 +27,7 @@ import java.util.List;
 /** Gestion des comptes (administrateur) : création, activation / désactivation, mot de passe (AUTH-4). */
 final class UtilisateursPanel extends FondPanel {
 
-    private static final String[] COLONNES = {"Identifiant", "Nom complet", "Rôle", "Statut"};
+    private static final String[] COLONNES = {"Identifiant", "Nom complet", "Rôle", "Statut", "Dernière connexion"};
 
     private final AuthService auth;
     private final DefaultTableModel modele = new DefaultTableModel(COLONNES, 0) {
@@ -39,13 +39,24 @@ final class UtilisateursPanel extends FondPanel {
     private final JTable table = new JTable(modele);
     private final JButton boutonEtat = new JButton("Activer / Désactiver");
     private final JButton boutonMotDePasse = new JButton("Réinitialiser le mot de passe");
+    private final JPanel kpis = new JPanel(new java.awt.GridLayout(1, 5, 12, 0));
     private List<Utilisateur> donnees = new ArrayList<>();
 
     UtilisateursPanel(AuthService auth) {
         super(new BorderLayout(0, 20));
         this.auth = auth;
 
-        add(creerEntete(), BorderLayout.NORTH);
+        kpis.setOpaque(false);
+        JPanel haut = new JPanel();
+        haut.setOpaque(false);
+        haut.setLayout(new BoxLayout(haut, BoxLayout.Y_AXIS));
+        JPanel entete = creerEntete();
+        entete.setAlignmentX(LEFT_ALIGNMENT);
+        kpis.setAlignmentX(LEFT_ALIGNMENT);
+        haut.add(entete);
+        haut.add(Box.createVerticalStrut(16));
+        haut.add(kpis);
+        add(haut, BorderLayout.NORTH);
         add(creerTable(), BorderLayout.CENTER);
 
         table.getSelectionModel().addListSelectionListener(e -> actualiserBoutons());
@@ -100,6 +111,7 @@ final class UtilisateursPanel extends FondPanel {
         table.getColumnModel().getColumn(3).setCellRenderer(new StatutRenderer());
         table.getColumnModel().getColumn(0).setPreferredWidth(160);
         table.getColumnModel().getColumn(1).setPreferredWidth(260);
+        table.getColumnModel().getColumn(4).setPreferredWidth(170);
 
         JScrollPane defilement = new JScrollPane(table);
         defilement.setBorder(null);
@@ -119,10 +131,38 @@ final class UtilisateursPanel extends FondPanel {
             modele.setRowCount(0);
             for (Utilisateur u : liste) {
                 modele.addRow(new Object[]{u.getLogin(), u.getNomComplet(), u.getRole().getLibelle(),
-                        u.isActif() ? "Actif" : "Désactivé"});
+                        u.isActif() ? "Actif" : "Désactivé", derniere(u)});
             }
+            majKpis(liste);
             actualiserBoutons();
         }, this::afficherErreur);
+    }
+
+    private static String derniere(Utilisateur u) {
+        return u.getDerniereConnexion() == null ? "—"
+                : u.getDerniereConnexion().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
+    }
+
+    private void majKpis(List<Utilisateur> liste) {
+        kpis.removeAll();
+        long actifs = liste.stream().filter(Utilisateur::isActif).count();
+        kpis.add(kpi("Comptes", String.valueOf(liste.size())));
+        kpis.add(kpi("Actifs", actifs + " / " + liste.size()));
+        for (com.dentacare.model.Role r : com.dentacare.model.Role.values()) {
+            kpis.add(kpi(r.getLibelle() + "s", String.valueOf(liste.stream().filter(u -> u.getRole() == r).count())));
+        }
+        kpis.revalidate();
+        kpis.repaint();
+    }
+
+    private static JPanel kpi(String libelle, String valeur) {
+        CardPanel c = new CardPanel(new BorderLayout(0, 6), 14);
+        c.setBorder(new EmptyBorder(14, 16, 14, 16));
+        c.add(new ThemedLabel(libelle.toUpperCase(java.util.Locale.ROOT), ThemedLabel.Style.LIBELLE_CHAMP), BorderLayout.NORTH);
+        ThemedLabel v = new ThemedLabel(valeur, ThemedLabel.Style.SECTION);
+        v.setFont(v.getFont().deriveFont(22f));
+        c.add(v, BorderLayout.CENTER);
+        return c;
     }
 
     private void nouvelUtilisateur() {
@@ -136,6 +176,7 @@ final class UtilisateursPanel extends FondPanel {
     private void basculerEtat() {
         Utilisateur u = selection();
         if (u == null) {
+            Toast.indice(this, "Sélectionnez d'abord un compte dans la liste");
             return;
         }
         boolean nouvelEtat = !u.isActif();
@@ -150,12 +191,16 @@ final class UtilisateursPanel extends FondPanel {
         UiTask.executer(() -> {
             auth.changerEtat(u.getId(), nouvelEtat);
             return Boolean.TRUE;
-        }, ok -> charger(), this::afficherErreur);
+        }, ok -> {
+            charger();
+            Toast.succes(this, nouvelEtat ? "Compte activé" : "Compte désactivé");
+        }, this::afficherErreur);
     }
 
     private void reinitialiserMotDePasse() {
         Utilisateur u = selection();
         if (u == null) {
+            Toast.indice(this, "Sélectionnez d'abord un compte dans la liste");
             return;
         }
         JPasswordField champ = new JPasswordField(20);
@@ -171,8 +216,7 @@ final class UtilisateursPanel extends FondPanel {
         UiTask.executer(() -> {
             auth.reinitialiserMotDePasse(u.getId(), nouveau);
             return Boolean.TRUE;
-        }, ok -> JOptionPane.showMessageDialog(this, "Mot de passe modifié.", "DentaCare",
-                JOptionPane.INFORMATION_MESSAGE), this::afficherErreur);
+        }, ok -> Toast.succes(this, "Mot de passe modifié"), this::afficherErreur);
     }
 
     private Utilisateur selection() {
@@ -182,8 +226,6 @@ final class UtilisateursPanel extends FondPanel {
 
     private void actualiserBoutons() {
         Utilisateur u = selection();
-        boutonEtat.setEnabled(u != null);
-        boutonMotDePasse.setEnabled(u != null);
         boutonEtat.setText(u != null && !u.isActif() ? "Activer" : "Désactiver");
     }
 

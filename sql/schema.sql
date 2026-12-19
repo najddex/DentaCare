@@ -20,6 +20,8 @@ CREATE TABLE IF NOT EXISTS utilisateur (
     nom_complet   VARCHAR(100) NOT NULL,
     role          VARCHAR(20)  NOT NULL,
     actif         BOOLEAN      NOT NULL DEFAULT TRUE,
+    derniere_connexion DATETIME NULL,              -- affichée dans le profil et le tableau de bord admin
+    code_secours_hash  VARCHAR(100) NULL,          -- code de secours à usage unique (BCrypt)
     PRIMARY KEY (id),
     CONSTRAINT uq_utilisateur_login UNIQUE (login),
     CONSTRAINT ck_utilisateur_role CHECK (role IN ('ADMIN', 'DENTISTE', 'SECRETAIRE'))

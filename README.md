@@ -25,7 +25,7 @@ dataSource.pass=mon_mot_de_passe
 ## Lancer
 ```bash
 mvn test              # tests unitaires
-mvn exec:java         # lance l'application
+mvn clean compile exec:java   # lance l'application
 mvn package           # génère target/dentacare.jar  ->  java -jar target/dentacare.jar
 mvn verify -Ddentacare.it=true   # + tests d'intégration JDBC (base requise)
 ```

@@ -153,7 +153,7 @@ final class BarChart extends JComponent {
             int bx = x + (pas - largeur) / 2;
             debuts[i] = bx;
             boolean actif = i == cible;
-            g2.setColor(actif ? Theme.accent() : (Theme.isSombre() ? new Color(0x24365F) : new Color(0xC7D8FF)));
+            g2.setColor(actif ? Theme.accent() : (Theme.isSombre() ? new Color(0x1C4A43) : new Color(0xB7E6D9)));
             g2.fillRoundRect(bx, bas - hauteur, largeur, hauteur, largeur, largeur);
             if (actif && progression > 0.6) {
                 String v = format.apply(e.getValue());

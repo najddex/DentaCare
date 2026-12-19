@@ -24,10 +24,10 @@ import java.util.prefs.Preferences;
 public final class Theme {
 
     // Couleurs de marque et d'état (identiques dans les deux thèmes)
-    public static final Color BLEU_PROFOND = new Color(0x0F172A);
+    public static final Color BLEU_PROFOND = new Color(0x052E3F);
     /** Bleu d'accent (boutons, éléments actifs, graphiques). Le nom historique est conservé. */
-    public static final Color TURQUOISE = new Color(0x2563EB);
-    public static final Color BLEU_GLACIER = new Color(0xEAF1FF);
+    public static final Color TURQUOISE = new Color(0x0E9F83);
+    public static final Color BLEU_GLACIER = new Color(0xE4F6F1);
     public static final Color SUCCES = new Color(0x16A34A);
     public static final Color AVERTISSEMENT = new Color(0xF59E0B);
     public static final Color ERREUR = new Color(0xE11D48);
@@ -62,12 +62,12 @@ public final class Theme {
 
     /** Couleur d'accentuation (bleu), un peu plus claire en thème sombre. */
     public static Color accent() {
-        return sombre ? new Color(0x4F8BFF) : TURQUOISE;
+        return sombre ? new Color(0x2DD4B0) : TURQUOISE;
     }
 
     /** Fond doux de l'accent : élément de menu actif, pastilles. */
     public static Color accentDoux() {
-        return sombre ? new Color(0x1B2B52) : BLEU_GLACIER;
+        return sombre ? new Color(0x12332F) : BLEU_GLACIER;
     }
 
     public static Color barreLaterale() {
@@ -115,7 +115,7 @@ public final class Theme {
 
     private static void appliquer() {
         Map<String, String> variables = new HashMap<>();
-        variables.put("@accentColor", sombre ? "#4F8BFF" : "#2563EB");
+        variables.put("@accentColor", sombre ? "#2DD4B0" : "#0E9F83");
         variables.put("@background", sombre ? "#0B1220" : "#F1F2F5");
         variables.put("@foreground", sombre ? "#E8EDF6" : "#111827");
         FlatLaf.setGlobalExtraDefaults(variables);
@@ -132,9 +132,9 @@ public final class Theme {
         UIManager.put("Table.cellMargins", new Insets(4, 14, 4, 14));
         UIManager.put("Table.background", surface());
         UIManager.put("Table.alternateRowColor", Color.decode(sombre ? "#16213A" : "#F8F9FB"));
-        UIManager.put("Table.selectionBackground", Color.decode(sombre ? "#223A6B" : "#DBE7FF"));
-        UIManager.put("Table.selectionInactiveBackground", Color.decode(sombre ? "#223A6B" : "#DBE7FF"));
-        UIManager.put("Table.selectionForeground", Color.decode(sombre ? "#FFFFFF" : "#1E3A8A"));
+        UIManager.put("Table.selectionBackground", Color.decode(sombre ? "#14423C" : "#D5F1E9"));
+        UIManager.put("Table.selectionInactiveBackground", Color.decode(sombre ? "#14423C" : "#D5F1E9"));
+        UIManager.put("Table.selectionForeground", Color.decode(sombre ? "#FFFFFF" : "#064E3B"));
         UIManager.put("Table.showHorizontalLines", false);
         UIManager.put("Table.showVerticalLines", false);
         UIManager.put("Table.intercellSpacing", new java.awt.Dimension(0, 0));

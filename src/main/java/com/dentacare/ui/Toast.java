@@ -23,6 +23,11 @@ final class Toast {
         afficher(depuis, "✓  " + message, Theme.SUCCES);
     }
 
+    /** Rappel discret (« Sélectionnez d'abord une ligne ») : remplace les boutons grisés qui semblaient morts. */
+    static void indice(Component depuis, String message) {
+        afficher(depuis, "ℹ  " + message, Theme.accent());
+    }
+
     static void afficher(Component depuis, String message, Color couleur) {
         Window parent = SwingUtilities.getWindowAncestor(depuis);
         if (parent == null || !parent.isShowing()) {

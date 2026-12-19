@@ -48,6 +48,39 @@ class AuthServiceTest {
         auth = new AuthService(dao, session, horloge);
     }
 
+    // ------------------------------------------------------------ compte personnel
+
+    @Test
+    void changerMonMotDePasseExigeLAncien() {
+        auth.login("admin", "Admin@123");
+        assertThrows(ValidationException.class, () -> auth.changerMonMotDePasse("faux", "Nouveau@456", "Nouveau@456"));
+        assertThrows(ValidationException.class, () -> auth.changerMonMotDePasse("Admin@123", "Nouveau@456", "autre"));
+        auth.changerMonMotDePasse("Admin@123", "Nouveau@456", "Nouveau@456");
+        auth.logout();
+        assertEquals("admin", auth.login("admin", "Nouveau@456").getLogin());
+    }
+
+    @Test
+    void codeDeSecoursEstAUsageUnique() {
+        auth.login("admin", "Admin@123");
+        assertThrows(ValidationException.class, () -> auth.genererCodeSecours("faux"));
+        String code = auth.genererCodeSecours("Admin@123");
+        assertTrue(auth.aUnCodeSecours());
+        auth.logout();
+        auth.reinitialiserAvecCode("admin", code, "Dernier@789", "Dernier@789");
+        assertEquals("admin", auth.login("admin", "Dernier@789").getLogin());
+        auth.logout();
+        assertThrows(AuthenticationException.class,
+                () -> auth.reinitialiserAvecCode("admin", code, "Autre@12345", "Autre@12345"));
+    }
+
+    @Test
+    void laDerniereConnexionEstEnregistree() {
+        Utilisateur u = auth.login("admin", "Admin@123");
+        assertNotEquals(null, dao.findByLogin("admin").orElseThrow().getDerniereConnexion());
+        assertEquals(null, u.getConnexionPrecedente());
+    }
+
     // ------------------------------------------------------------ connexion
 
     @Test

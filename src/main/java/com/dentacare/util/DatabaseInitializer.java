@@ -83,6 +83,16 @@ public final class DatabaseInitializer {
 
     /** Migrations des bases créées par une version précédente. */
     private static void migrer(Connection c) throws SQLException {
+        if (!colonneExiste(c, "utilisateur", "derniere_connexion")) {
+            try (Statement st = c.createStatement()) {
+                st.executeUpdate("ALTER TABLE utilisateur ADD COLUMN derniere_connexion DATETIME NULL");
+            }
+        }
+        if (!colonneExiste(c, "utilisateur", "code_secours_hash")) {
+            try (Statement st = c.createStatement()) {
+                st.executeUpdate("ALTER TABLE utilisateur ADD COLUMN code_secours_hash VARCHAR(100) NULL");
+            }
+        }
         if (!colonneExiste(c, "patient", "date_creation")) {
             try (Statement st = c.createStatement()) {
                 st.executeUpdate("ALTER TABLE patient ADD COLUMN date_creation DATE");

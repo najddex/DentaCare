@@ -18,7 +18,7 @@ import java.util.Optional;
 /** Implémentation JDBC de {@link UtilisateurDao} (requêtes préparées uniquement). */
 public class UtilisateurDaoJdbc implements UtilisateurDao {
 
-    private static final String COLONNES = "id, login, password_hash, nom_complet, role, actif";
+    private static final String COLONNES = "id, login, password_hash, nom_complet, role, actif, derniere_connexion, code_secours_hash";
 
     @Override
     public Utilisateur save(Utilisateur u) {
@@ -70,7 +70,7 @@ public class UtilisateurDaoJdbc implements UtilisateurDao {
 
     @Override
     public void update(Utilisateur u) {
-        String sql = "UPDATE utilisateur SET login = ?, password_hash = ?, nom_complet = ?, role = ?, actif = ? WHERE id = ?";
+        String sql = "UPDATE utilisateur SET login = ?, password_hash = ?, nom_complet = ?, role = ?, actif = ?, derniere_connexion = ?, code_secours_hash = ? WHERE id = ?";
         try (Connection c = ConnectionManager.getInstance().getConnection();
              PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setString(1, u.getLogin());
@@ -78,7 +78,9 @@ public class UtilisateurDaoJdbc implements UtilisateurDao {
             ps.setString(3, u.getNomComplet());
             ps.setString(4, u.getRole().name());
             ps.setBoolean(5, u.isActif());
-            ps.setLong(6, u.getId());
+            ps.setTimestamp(6, u.getDerniereConnexion() == null ? null : java.sql.Timestamp.valueOf(u.getDerniereConnexion()));
+            ps.setString(7, u.getCodeSecoursHash());
+            ps.setLong(8, u.getId());
             ps.executeUpdate();
         } catch (SQLException e) {
             throw erreur("la mise à jour de l'utilisateur", e);
@@ -123,6 +125,9 @@ public class UtilisateurDaoJdbc implements UtilisateurDao {
         u.setNomComplet(rs.getString("nom_complet"));
         u.setRole(Role.valueOf(rs.getString("role")));
         u.setActif(rs.getBoolean("actif"));
+        java.sql.Timestamp ts = rs.getTimestamp("derniere_connexion");
+        u.setDerniereConnexion(ts == null ? null : ts.toLocalDateTime());
+        u.setCodeSecoursHash(rs.getString("code_secours_hash"));
         return u;
     }
 

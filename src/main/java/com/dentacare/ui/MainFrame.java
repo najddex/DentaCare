@@ -43,6 +43,9 @@ public final class MainFrame extends JFrame {
     private final Set<AppModule> crees = EnumSet.noneOf(AppModule.class);
     private final Map<AppModule, JComponent> instances = new EnumMap<>(AppModule.class);
 
+    private final Fondu fondu = new Fondu();
+    private final SurveillanceInactivite inactivite;
+
     private AppModule courant = AppModule.ACCUEIL;
 
     public MainFrame(AppContext ctx) {
@@ -62,10 +65,17 @@ public final class MainFrame extends JFrame {
         contenu.setBorder(new EmptyBorder(8, 32, 28, 32));
         JPanel droite = new FondPanel(new BorderLayout());
         droite.add(creerBarreHaute(), BorderLayout.NORTH);
-        droite.add(contenu, BorderLayout.CENTER);
+        droite.add(Fondu.envelopper(contenu, fondu), BorderLayout.CENTER);
         add(droite, BorderLayout.CENTER);
 
         afficher(depart);
+        inactivite = new SurveillanceInactivite(this::sessionExpiree);
+        addWindowListener(new java.awt.event.WindowAdapter() {
+            @Override
+            public void windowClosed(java.awt.event.WindowEvent e) {
+                inactivite.arreter();
+            }
+        });
         setSize(1280, 800);
         setExtendedState(MAXIMIZED_BOTH);
         setMinimumSize(new Dimension(960, 600));
@@ -108,6 +118,7 @@ public final class MainFrame extends JFrame {
     }
 
     private void afficher(AppModule module) {
+        AppModule precedent = courant;
         courant = module;
         if (!crees.contains(module)) {
             Supplier<JComponent> fabrique = fabriques.getOrDefault(module, () -> new ModulePlaceholderPanel(module));
@@ -116,7 +127,11 @@ public final class MainFrame extends JFrame {
             contenu.add(ecran, module.name());
             crees.add(module);
         }
+        boolean changement = module != precedent;
         cartes.show(contenu, module.name());
+        if (changement && isShowing()) {
+            fondu.lancer(contenu);
+        }
         NavButton bouton = boutons.get(module);
         if (bouton != null) {
             bouton.setSelected(true);
@@ -199,6 +214,8 @@ public final class MainFrame extends JFrame {
                 if (instances.get(AppModule.PATIENTS) instanceof PatientPanel pp) {
                     pp.rechercher(texte);
                 }
+            } else {
+                Toast.indice(this, "La recherche de patients n'est pas disponible pour votre rôle");
             }
         });
         JPanel gauche = new FondPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
@@ -206,7 +223,16 @@ public final class MainFrame extends JFrame {
         barre.add(gauche, BorderLayout.WEST);
 
         Utilisateur u = ctx.session().getUtilisateur();
-        barre.add(new CarteUtilisateur(u), BorderLayout.EAST);
+        CarteUtilisateur carte = new CarteUtilisateur(u);
+        carte.setToolTipText("Mon profil, mes droits et mon mot de passe");
+        carte.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        carte.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override
+            public void mouseClicked(java.awt.event.MouseEvent e) {
+                ouvrirProfil();
+            }
+        });
+        barre.add(carte, BorderLayout.EAST);
         return barre;
     }
 
@@ -244,6 +270,18 @@ public final class MainFrame extends JFrame {
             add(avatar, BorderLayout.WEST);
             add(textes, BorderLayout.CENTER);
         }
+    }
+
+    /** 30 minutes sans activité : la session est fermée et l'écran de connexion réapparaît. */
+    private void sessionExpiree() {
+        ctx.authService().logout();
+        dispose();
+        new LoginFrame(ctx, "Session expirée après " + SurveillanceInactivite.MINUTES
+                + " minutes d'inactivité. Reconnectez-vous.").setVisible(true);
+    }
+
+    private void ouvrirProfil() {
+        new ProfilDialog(this, ctx.authService(), ctx.session()).setVisible(true);
     }
 
     private void reconstruire() {
@@ -284,6 +322,12 @@ public final class MainFrame extends JFrame {
         });
         pied.add(themeSombre);
         pied.add(Box.createVerticalStrut(12));
+
+        JButton profil = new BarreBouton("Mon profil");
+        profil.setAlignmentX(LEFT_ALIGNMENT);
+        profil.addActionListener(e -> ouvrirProfil());
+        pied.add(profil);
+        pied.add(Box.createVerticalStrut(8));
 
         JButton deconnexion = new BarreBouton("Se déconnecter");
         deconnexion.setAlignmentX(LEFT_ALIGNMENT);
