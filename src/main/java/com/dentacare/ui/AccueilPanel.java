@@ -43,7 +43,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.function.BiConsumer;
 
-/** Tableau de bord d'accueil : salutation, actions rapides, chiffres clés, finances, présence, actes, frise du jour. */
+/** Écran d'accueil : salutation, actions rapides, chiffres clés, finances, présence, actes, frise du jour. */
 final class AccueilPanel extends FondPanel {
 
     private final AppContext ctx;

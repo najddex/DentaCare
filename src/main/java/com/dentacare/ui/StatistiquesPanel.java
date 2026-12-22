@@ -28,7 +28,7 @@ import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 
-/** Tableau de bord statistique : activité, taux, chiffre d'affaires, impayés, actes fréquents, export CSV (STA-1 à STA-5). */
+/** Écran statistique : activité, taux, chiffre d'affaires, impayés, actes fréquents, export CSV (STA-1 à STA-5). */
 final class StatistiquesPanel extends FondPanel {
 
     private final StatistiqueService service;

@@ -120,6 +120,11 @@ public final class MainFrame extends JFrame {
     private void afficher(AppModule module) {
         AppModule precedent = courant;
         courant = module;
+        if (module == AppModule.ACCUEIL && module != precedent && crees.contains(module)) {
+            // l'accueil est recalculé à chaque retour : les chiffres reflètent les créations et paiements récents
+            contenu.remove(instances.get(module));
+            crees.remove(module);
+        }
         if (!crees.contains(module)) {
             Supplier<JComponent> fabrique = fabriques.getOrDefault(module, () -> new ModulePlaceholderPanel(module));
             JComponent ecran = fabrique.get();
