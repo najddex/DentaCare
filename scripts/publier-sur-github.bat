@@ -4,4 +4,4 @@ REM Usage : scripts\publier-sur-github.bat https://github.com/COMPTE/dentacare.g
 if "%1"=="" (echo Usage : %0 URL_DU_DEPOT & exit /b 1)
 git remote remove origin 2>nul
 git remote add origin %1
-git push -u origin main najdine rym othmane saad
+git push -u origin main najdine youssef rym ilyass mohamed ahmed-youness

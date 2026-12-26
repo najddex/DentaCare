@@ -1,20 +1,22 @@
 # Travailler en équipe avec Git — DentaCare
 
 ## Branches
-| Branche | Propriétaire | Rôle |
+| Branche | Propriétaire | Module |
 |---|---|---|
 | `main` | équipe | version stable, jamais de travail direct |
-| `najdine` | Najdine | travail personnel |
-| `rym` | Rym | travail personnel |
-| `othmane` | Othmane | travail personnel |
-| `saad` | Saad | travail personnel |
+| `youssef` | Youssef Ragragui | M1 Authentification |
+| `ilyass` | Ilyass Eloubbadi | M2 Patients |
+| `rym` | Rym Errahoui | M3 Agenda et rendez-vous |
+| `ahmed-youness` | Ahmed Youness Hamdoun | M4 Finance |
+| `mohamed` | Mohamed Jabbara | M5 Statistiques |
+| `najdine` | Najdine Okhita (coordinateur) | M6 Accueil et assemblage |
 
 Règle de l'enseignant : chaque membre travaille sur **sa propre branche**, séparée de `main`.
 
 ## Mise en place (une seule fois)
-1. Un membre crée un dépôt **vide** sur GitHub (ex. `dentacare`) et ajoute les trois autres dans *Settings → Collaborators*.
-2. Ce membre exécute, depuis le dossier du projet : `scripts/publier-sur-github.sh <url-du-depot>` (Windows : `scripts\publier-sur-github.bat <url>`).
-3. Les autres : `git clone <url>` puis `git checkout <leur-branche>`.
+1. Le coordinateur (Najdine) crée un dépôt **vide** sur GitHub (ex. `dentacare`) et ajoute les cinq autres dans *Settings → Collaborators*.
+2. Il exécute, depuis le dossier du projet : `scripts/publier-sur-github.sh <url-du-depot>` (Windows : `scripts\publier-sur-github.bat <url>`).
+3. Chaque membre : `git clone <url>` puis `git checkout <leur-branche>`.
 
 ## Au quotidien
 ```
