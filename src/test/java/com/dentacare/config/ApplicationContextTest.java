@@ -6,6 +6,7 @@ import com.dentacare.security.Session;
 import com.dentacare.service.AgendaService;
 import com.dentacare.service.AuthService;
 import com.dentacare.service.FinanceService;
+import com.dentacare.service.OdontogrammeService;
 import com.dentacare.service.PatientService;
 import com.dentacare.service.StatistiqueService;
 import org.junit.jupiter.api.Test;
@@ -25,6 +26,7 @@ class ApplicationContextTest {
         assertNotNull(ctx.getBean(AgendaService.class));
         assertNotNull(ctx.getBean(FinanceService.class));
         assertNotNull(ctx.getBean(StatistiqueService.class));
+        assertNotNull(ctx.getBean(OdontogrammeService.class));
         assertNotNull(ctx.getBean(PatientDao.class)); // retrouvé par son interface
         assertNotNull(ctx.getBean(RendezVousDao.class));
     }

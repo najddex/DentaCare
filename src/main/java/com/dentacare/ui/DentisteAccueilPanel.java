@@ -1,16 +1,16 @@
 package com.dentacare.ui;
 
 import com.dentacare.AppContext;
+import com.dentacare.model.EtatDent;
 import com.dentacare.model.Patient;
 import com.dentacare.model.RendezVous;
 import com.dentacare.model.StatutRdv;
-import com.dentacare.util.ConnectionManager;
+import com.dentacare.service.OdontogrammeService;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.awt.event.*;
-import java.sql.*;
 import java.time.*;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
@@ -19,7 +19,6 @@ import java.util.List;
 /** Tableau de bord du dentiste : widgets du jour et odontogramme (numérotation FDI) par patient. */
 final class DentisteAccueilPanel extends FondPanel {
 
-    private static final String[] ETATS = {"Saine", "Carie", "En traitement", "Obturée", "Couronne", "Absente", "Dévitalisée"};
     private static final Color[] COULEURS = {new Color(0x6EC6F5), new Color(0xF06464), new Color(0xF5B942),
             new Color(0x5FD39A), new Color(0xA98BF0), new Color(0x4A5563), new Color(0xE66BB5)};
     private static final int[] DENTS = {18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27, 28,
@@ -70,8 +69,8 @@ final class DentisteAccueilPanel extends FondPanel {
         centre.add(schema, BorderLayout.CENTER);
         JPanel legende = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 0));
         legende.setOpaque(false);
-        for (int i = 0; i < ETATS.length; i++) {
-            JLabel l = new JLabel("● " + ETATS[i]);
+        for (int i = 0; i < OdontogrammeService.ETATS.size(); i++) {
+            JLabel l = new JLabel("● " + OdontogrammeService.ETATS.get(i));
             l.setForeground(COULEURS[i]);
             legende.add(l);
         }
@@ -236,10 +235,6 @@ final class DentisteAccueilPanel extends FondPanel {
         }, t -> Pages.erreur(this, t));
     }
 
-    private static String couper(String s) {
-        return s.strip().substring(0, Math.min(40, s.strip().length()));
-    }
-
     private static String anatomie(int n) {
         String[] noms = {"Incisive centrale", "Incisive latérale", "Canine", "Première prémolaire",
                 "Deuxième prémolaire", "Première molaire", "Deuxième molaire", "Troisième molaire"};
@@ -256,7 +251,7 @@ final class DentisteAccueilPanel extends FondPanel {
     private void modifier(int numero) {
         Fiche f = fiche;
         Dent actuelle = f.dents().getOrDefault(numero, SAINE);
-        JComboBox<String> etat = new JComboBox<>(ETATS);
+        JComboBox<String> etat = new JComboBox<>(OdontogrammeService.ETATS.toArray(String[]::new));
         etat.setSelectedItem(actuelle.etat());
         JTextArea note = new JTextArea(actuelle.note(), 4, 28);
         note.setLineWrap(true);
@@ -271,10 +266,8 @@ final class DentisteAccueilPanel extends FondPanel {
                 JOptionPane.PLAIN_MESSAGE) != JOptionPane.OK_OPTION) {
             return;
         }
-        String texte = note.getText().strip();
-        enregistrer(f, numero, new Dent((String) etat.getSelectedItem(),
-                texte.substring(0, Math.min(500, texte.length())), (Integer) poche.getValue(),
-                couper(Objects.toString(traitement.getSelectedItem(), "")), ""));
+        enregistrer(f, numero, new Dent((String) etat.getSelectedItem(), note.getText(), (Integer) poche.getValue(),
+                Objects.toString(traitement.getSelectedItem(), ""), ""));
     }
 
     private void basculer(String etat, boolean actif) {
@@ -282,63 +275,25 @@ final class DentisteAccueilPanel extends FondPanel {
         enregistrer(fiche, choisie, new Dent(actif ? etat : "Saine", d.note(), d.poche(), d.traitement(), ""));
     }
 
-    private void enregistrer(Fiche f, int numero, Dent nouvelle) {
+    private void enregistrer(Fiche f, int numero, Dent d) {
         UiTask.executer(() -> {
-            try (Connection c = ConnectionManager.getInstance().getConnection();
-                 PreparedStatement s = c.prepareStatement("INSERT INTO etat_dent (patient_id, dent, etat, note, poche, traitement, dentiste_id, maj) "
-                         + "VALUES (?,?,?,?,?,?,?,NOW()) ON DUPLICATE KEY UPDATE etat = VALUES(etat), note = VALUES(note), "
-                         + "poche = VALUES(poche), traitement = VALUES(traitement), dentiste_id = VALUES(dentiste_id), maj = NOW()")) {
-                s.setLong(1, f.patient().getId());
-                s.setInt(2, numero);
-                s.setString(3, nouvelle.etat());
-                s.setString(4, nouvelle.note());
-                s.setInt(5, nouvelle.poche());
-                s.setString(6, nouvelle.traitement());
-                s.setLong(7, ctx.session().getUtilisateur().getId());
-                s.executeUpdate();
-            }
-            return nouvelle;
-        }, d -> ouvrir(f.patient().getId()), t -> Pages.erreur(this, t));
+            ctx.odontogrammeService().enregistrer(f.patient().getId(), numero, d.etat(), d.note(), d.poche(),
+                    d.traitement());
+            return d;
+        }, ok -> ouvrir(f.patient().getId()), t -> Pages.erreur(this, t));
     }
 
-    private static Map<Integer, Dent> lireDents(long patientId) throws SQLException {
+    private Map<Integer, Dent> lireDents(long patientId) {
         Map<Integer, Dent> dents = new HashMap<>();
-        try (Connection c = ConnectionManager.getInstance().getConnection()) {
-            try (Statement s = c.createStatement()) {
-                s.execute("CREATE TABLE IF NOT EXISTS etat_dent (patient_id BIGINT NOT NULL, dent INT NOT NULL, "
-                        + "etat VARCHAR(20) NOT NULL, note VARCHAR(500), PRIMARY KEY (patient_id, dent), "
-                        + "FOREIGN KEY (patient_id) REFERENCES patient (id))");
-            }
-            try (Statement s = c.createStatement()) {
-                s.execute("ALTER TABLE etat_dent ADD COLUMN poche INT NOT NULL DEFAULT 0");
-            } catch (SQLException e) {
-                if (e.getErrorCode() != 1060) { // 1060 : la colonne existe déjà
-                    throw e;
-                }
-            }
-            for (String colonne : new String[]{"traitement VARCHAR(40)", "dentiste_id BIGINT", "maj DATETIME"}) {
-                try (Statement s = c.createStatement()) {
-                    s.execute("ALTER TABLE etat_dent ADD COLUMN " + colonne);
-                } catch (SQLException e) {
-                    if (e.getErrorCode() != 1060) {
-                        throw e;
-                    }
-                }
-            }
-            try (PreparedStatement s = c.prepareStatement("SELECT e.dent, e.etat, e.note, e.poche, e.traitement, "
-                    + "u.nom_complet, DATE_FORMAT(e.maj, '%d/%m/%Y') FROM etat_dent e "
-                    + "LEFT JOIN utilisateur u ON u.id = e.dentiste_id WHERE e.patient_id = ?")) {
-                s.setLong(1, patientId);
-                try (ResultSet r = s.executeQuery()) {
-                    while (r.next()) {
-                        dents.put(r.getInt(1), new Dent(r.getString(2), Objects.toString(r.getString(3), ""), r.getInt(4),
-                                Objects.toString(r.getString(5), ""), r.getString(6) == null ? ""
-                                : "Enregistré par " + r.getString(6) + " le " + r.getString(7)));
-                    }
-                }
-            }
-        }
+        ctx.odontogrammeService().dents(patientId).forEach((numero, e) -> dents.put(numero, versFiche(e)));
         return dents;
+    }
+
+    private static Dent versFiche(EtatDent e) {
+        String suivi = e.dentiste() == null ? "" : "Enregistré par " + e.dentiste()
+                + (e.maj() == null ? "" : " le " + e.maj().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")));
+        return new Dent(e.etat(), Objects.toString(e.note(), ""), e.poche(),
+                Objects.toString(e.traitement(), ""), suivi);
     }
 
     private static JPanel rangee(JComponent gauche, JComponent droite) {
@@ -431,7 +386,7 @@ final class DentisteAccueilPanel extends FondPanel {
         int[] mm = new int[8];
         if (fiche != null) {
             fiche.dents().forEach((n, x) -> {
-                etats.put(n, Math.max(0, Arrays.asList(ETATS).indexOf(x.etat())));
+                etats.put(n, Math.max(0, OdontogrammeService.ETATS.indexOf(x.etat())));
                 if (n / 10 == choisie / 10) {
                     mm[n % 10 - 1] = x.poche();
                 }
@@ -463,14 +418,7 @@ final class DentisteAccueilPanel extends FondPanel {
         if (!Pages.confirmer(this, "Passer toutes les caries de ce patient « En traitement » ?", "Démarrer le plan")) {
             return;
         }
-        UiTask.executer(() -> {
-            try (Connection c = ConnectionManager.getInstance().getConnection();
-                 PreparedStatement s = c.prepareStatement(
-                         "UPDATE etat_dent SET etat = 'En traitement' WHERE patient_id = ? AND etat = 'Carie'")) {
-                s.setLong(1, id);
-                return s.executeUpdate();
-            }
-        }, n -> ouvrir(id), t -> Pages.erreur(this, t));
+        UiTask.executer(() -> ctx.odontogrammeService().demarrerPlan(id), n -> ouvrir(id), t -> Pages.erreur(this, t));
     }
 
 }

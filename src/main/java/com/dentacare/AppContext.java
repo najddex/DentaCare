@@ -5,6 +5,7 @@ import com.dentacare.security.Session;
 import com.dentacare.service.AgendaService;
 import com.dentacare.service.AuthService;
 import com.dentacare.service.FinanceService;
+import com.dentacare.service.OdontogrammeService;
 import com.dentacare.service.PatientService;
 import com.dentacare.service.StatistiqueService;
 
@@ -44,6 +45,10 @@ public final class AppContext {
 
     public FinanceService financeService() {
         return beans.getBean(FinanceService.class);
+    }
+
+    public OdontogrammeService odontogrammeService() {
+        return beans.getBean(OdontogrammeService.class);
     }
 
     public StatistiqueService statistiqueService() {

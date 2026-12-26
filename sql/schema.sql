@@ -134,3 +134,17 @@ CREATE TABLE IF NOT EXISTS acte_realise (
     CONSTRAINT ck_ar_quantite CHECK (quantite > 0),
     INDEX idx_ar_patient (patient_id)
 ) ENGINE = InnoDB;
+
+-- Odontogramme : état des dents par patient (numérotation FDI)
+CREATE TABLE IF NOT EXISTS etat_dent (
+    patient_id  BIGINT      NOT NULL,
+    dent        INT         NOT NULL,
+    etat        VARCHAR(20) NOT NULL,
+    note        VARCHAR(500),
+    poche       INT         NOT NULL DEFAULT 0,
+    traitement  VARCHAR(40),
+    dentiste_id BIGINT,
+    maj         DATETIME,
+    PRIMARY KEY (patient_id, dent),
+    FOREIGN KEY (patient_id) REFERENCES patient (id)
+) ENGINE = InnoDB;

@@ -46,7 +46,8 @@ public final class ApplicationContext {
     /** Ordre de création des services : un service peut dépendre des précédents. */
     private static int position(String cle) {
         String[] ordre = {"service.authService", "service.patientService", "service.agendaService",
-                "service.financeService", "service.statistiqueService"};
+                "service.financeService", "service.statistiqueService",
+                "service.odontogrammeService"};
         for (int i = 0; i < ordre.length; i++) {
             if (ordre[i].equals(cle)) {
                 return i;
