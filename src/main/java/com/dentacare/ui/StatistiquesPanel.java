@@ -39,6 +39,7 @@ final class StatistiquesPanel extends FondPanel {
     private final BarChart graphPatients = new BarChart();
     private final BarChart graphActes = new BarChart();
     private final JButton exporter = new JButton("Exporter en CSV");
+    private final javax.swing.JTextArea source = new javax.swing.JTextArea();
     private Rapport dernier;
 
     StatistiquesPanel(StatistiqueService service) {
@@ -82,6 +83,16 @@ final class StatistiquesPanel extends FondPanel {
         graphiques.setPreferredSize(new Dimension(100, 300));
         graphiques.setMaximumSize(new Dimension(Integer.MAX_VALUE, 340));
         contenu.add(graphiques);
+        source.setEditable(false);
+        source.setOpaque(false);
+        source.setLineWrap(true);
+        source.setWrapStyleWord(true);
+        source.setFocusable(false);
+        source.setFont(source.getFont().deriveFont(12f));
+        source.setForeground(Theme.texteSecondaire());
+        source.setBorder(new EmptyBorder(10, 4, 0, 4));
+        source.setAlignmentX(LEFT_ALIGNMENT);
+        contenu.add(source);
         JScrollPane defilement = new JScrollPane(contenu);
         defilement.setBorder(null);
         defilement.getViewport().setOpaque(false);
@@ -151,6 +162,15 @@ final class StatistiquesPanel extends FondPanel {
         kpis.add(kpi("Impayés (total)", Formats.montant(r.totalImpayes())));
         kpis.revalidate();
         kpis.repaint();
+        long annules = r.rdvParStatut().getOrDefault(com.dentacare.model.StatutRdv.ANNULE, 0L);
+        long absents = r.rdvParStatut().getOrDefault(com.dentacare.model.StatutRdv.ABSENT, 0L);
+        source.setText(String.format(Locale.FRANCE,
+                "Calculé à %s directement depuis la base, du %s au %s : %d rendez-vous (dont %d annulés, %d absents), %d patients créés, "
+                        + "paiements encaissés sur la période. Taux = annulés (ou absents) ÷ total des rendez-vous. "
+                        + "Impayés = somme des restes dus de toutes les factures non soldées.",
+                java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")),
+                Formats.date(r.debut()), Formats.date(r.fin()),
+                r.totalRdv(), annules, absents, r.nouveauxPatients()));
 
         Map<String, Double> ca = new LinkedHashMap<>();
         r.chiffreAffairesParMois().forEach((m, v) -> ca.put(mois(m), v.doubleValue()));

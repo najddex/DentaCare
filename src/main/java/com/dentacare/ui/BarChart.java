@@ -65,8 +65,13 @@ final class BarChart extends JComponent {
     }
 
     void setValeurs(Map<String, Double> valeurs, String messageVide) {
+        boolean identiques = this.valeurs.equals(valeurs);
         this.valeurs = new LinkedHashMap<>(valeurs);
         this.messageVide = messageVide;
+        if (identiques) {
+            repaint(); // mêmes chiffres : pas de nouvelle animation (la barre ne « remonte » pas pour rien)
+            return;
+        }
         progression = 0;
         debutAnimation = System.currentTimeMillis();
         animation.restart();
@@ -149,7 +154,9 @@ final class BarChart extends JComponent {
         int i = 0;
         for (Map.Entry<String, Double> e : valeurs.entrySet()) {
             int hauteur = (int) Math.round((bas - haut) * (e.getValue() / plafond) * progression);
-            hauteur = Math.max(hauteur, 4);
+            if (e.getValue() > 0) {
+                hauteur = Math.max(hauteur, 4);
+            }
             int bx = x + (pas - largeur) / 2;
             debuts[i] = bx;
             boolean actif = i == cible;
@@ -164,6 +171,12 @@ final class BarChart extends JComponent {
                 g2.fillRoundRect(px, py, pw, 24, 24, 24);
                 g2.setColor(Color.WHITE);
                 g2.drawString(v, px + 10, py + 16);
+            }
+            if (!actif && progression >= 1 && pas >= 44 && e.getValue() > 0) {
+                // valeur réelle affichée au-dessus de chaque barre, pas seulement au survol
+                String v = format.apply(e.getValue());
+                g2.setColor(Theme.texteSecondaire());
+                g2.drawString(v, bx + (largeur - fm.stringWidth(v)) / 2, bas - hauteur - 6);
             }
             g2.setColor(Theme.texteSecondaire());
             String etiquette = e.getKey();
