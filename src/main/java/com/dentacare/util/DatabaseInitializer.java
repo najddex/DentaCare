@@ -99,6 +99,16 @@ public final class DatabaseInitializer {
                 st.executeUpdate("UPDATE patient SET date_creation = CURRENT_DATE WHERE date_creation IS NULL");
             }
         }
+        // etat_dent créée par une ancienne version de l'écran dentiste : colonnes ajoutées au fil du temps
+        String[][] colonnes = {{"poche", "INT NOT NULL DEFAULT 0"}, {"traitement", "VARCHAR(40)"},
+                {"dentiste_id", "BIGINT"}, {"maj", "DATETIME"}};
+        for (String[] col : colonnes) {
+            if (!colonneExiste(c, "etat_dent", col[0])) {
+                try (Statement st = c.createStatement()) {
+                    st.executeUpdate("ALTER TABLE etat_dent ADD COLUMN " + col[0] + " " + col[1]);
+                }
+            }
+        }
     }
 
     private static boolean colonneExiste(Connection c, String table, String colonne) throws SQLException {
