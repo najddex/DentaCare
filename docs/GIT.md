@@ -1,39 +1,34 @@
-# Workflow Git
+# Travailler en équipe avec Git — DentaCare
 
-Règle du prof : **chaque membre travaille sur sa propre branche**, séparée de `main`.
+## Branches
+| Branche | Propriétaire | Rôle |
+|---|---|---|
+| `main` | équipe | version stable, jamais de travail direct |
+| `najdine` | Najdine | travail personnel |
+| `rym` | Rym | travail personnel |
+| `othmane` | Othmane | travail personnel |
+| `saad` | Saad | travail personnel |
 
-| Membre | Branche |
-|---|---|
-| Najdine | `najdine` |
-| Rym | `rym` |
-| Othmane | `othmane` |
-| Saad | `saad` |
+Règle de l'enseignant : chaque membre travaille sur **sa propre branche**, séparée de `main`.
 
-## Règles
-- **Jamais de commit direct sur `main`.**
-- Chacun ne commit que sur sa branche.
-- Le code arrive dans `main` par merge (Pull Request relue par un autre membre).
-- Ne jamais commiter `db.local.properties` (mot de passe MySQL perso).
-
-## Démarrage
-```bash
-git clone <url-du-depot>
-git checkout najdine          # votre branche
-```
+## Mise en place (une seule fois)
+1. Un membre crée un dépôt **vide** sur GitHub (ex. `dentacare`) et ajoute les trois autres dans *Settings → Collaborators*.
+2. Ce membre exécute, depuis le dossier du projet : `scripts/publier-sur-github.sh <url-du-depot>` (Windows : `scripts\publier-sur-github.bat <url>`).
+3. Les autres : `git clone <url>` puis `git checkout <leur-branche>`.
 
 ## Au quotidien
-```bash
-git checkout najdine
-git pull origin main --no-rebase   # récupérer le travail des autres
-# ... coder ...
-git add .
-git commit -m "feat(patient): recherche par nom"
-git push origin najdine
 ```
+git checkout <ma-branche>
+git pull origin main            # récupérer le travail des autres
+# ... coder, tester (mvn test) ...
+git add -A
+git commit -m "feat(patients): recherche par téléphone"
+git push origin <ma-branche>
+```
+Quand une fonctionnalité est finie : ouvrir une **Pull Request** `<ma-branche>` → `main` sur GitHub, un autre membre relit, puis on fusionne.
 
-## Intégrer dans main
-Pull Request `najdine -> main` sur GitHub/GitLab, relue par un autre membre, puis merge. Ensuite tout le monde refait `git pull origin main`.
-
-## Messages de commit
-`type(module): description` — types : `feat`, `fix`, `docs`, `test`, `refactor`.
-Ex. : `feat(agenda): détection des chevauchements de RDV`.
+## Conventions
+- Messages de commit : `feat:`, `fix:`, `docs:`, `test:`, `refactor:` + courte description.
+- Un commit = une idée. On ne pousse jamais un code qui ne compile pas (`mvn clean compile`).
+- Fichier `db.local.properties` (mot de passe MySQL personnel) : jamais commité (déjà dans `.gitignore`).
+- Conflit : on récupère `main`, on résout dans sa branche, on relance les tests, puis on pousse.
