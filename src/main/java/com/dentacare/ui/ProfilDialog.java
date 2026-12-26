@@ -43,25 +43,19 @@ final class ProfilDialog extends JDialog {
                 : u.getConnexionPrecedente().format(DateTimeFormatter.ofPattern("dd/MM/yyyy 'à' HH:mm", Locale.FRENCH));
         ligne(contenu, new ThemedLabel("Dernière connexion : " + derniere, ThemedLabel.Style.NOTE), 4);
 
-        ligne(contenu, new ThemedLabel("MES DROITS", ThemedLabel.Style.LIBELLE_CHAMP), 20);
-        CardPanel droits = new CardPanel(new BorderLayout(), 14);
-        droits.setBorder(new EmptyBorder(12, 16, 12, 16));
-        JPanel liste = new JPanel();
-        liste.setOpaque(false);
-        liste.setLayout(new BoxLayout(liste, BoxLayout.Y_AXIS));
-        for (Permission p : Permission.values()) {
-            boolean ok = session.peut(p);
-            ThemedLabel l = new ThemedLabel((ok ? "✓   " : "✗   ") + libelle(p), ThemedLabel.Style.SECONDAIRE);
-            l.setForeground(ok ? Theme.SUCCES : Theme.texteSecondaire());
-            l.setAlignmentX(LEFT_ALIGNMENT);
-            liste.add(l);
-            liste.add(Box.createVerticalStrut(3));
+        ligne(contenu, new ThemedLabel("Mes droits", ThemedLabel.Style.LIBELLE_CHAMP), 20);
+        JPanel droits = new JPanel(new java.awt.GridLayout(0, 2, 8, 8));
+        droits.setOpaque(false);
+        for (boolean accorde : new boolean[]{true, false}) {
+            for (Permission p : Permission.values()) {
+                if (session.peut(p) == accorde) {
+                    droits.add(tuile(libelle(p), accorde));
+                }
+            }
         }
-        droits.add(liste, BorderLayout.CENTER);
-        droits.setAlignmentX(LEFT_ALIGNMENT);
-        ligne(contenu, droits, 6);
+        ligne(contenu, droits, 8);
 
-        ligne(contenu, new ThemedLabel("SÉCURITÉ", ThemedLabel.Style.LIBELLE_CHAMP), 20);
+        ligne(contenu, new ThemedLabel("Sécurité", ThemedLabel.Style.LIBELLE_CHAMP), 20);
         JButton mdp = new JButton("Changer mon mot de passe");
         mdp.addActionListener(e -> {
             MotDePasseDialog d = new MotDePasseDialog(this, auth);
@@ -84,9 +78,7 @@ final class ProfilDialog extends JDialog {
                 : "Aucun code de secours : créez-en un pour pouvoir récupérer votre accès seul.");
         ligne(contenu, etatCode, 6);
 
-        JButton fermer = new JButton("Fermer");
-        fermer.setFont(fermer.getFont().deriveFont(Font.BOLD));
-        fermer.putClientProperty("JButton.buttonType", "default");
+        JButton fermer = Pages.principal("Fermer");
         fermer.addActionListener(e -> dispose());
         JPanel bas = new FondPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         bas.setBorder(new EmptyBorder(8, 28, 20, 28));
@@ -96,9 +88,36 @@ final class ProfilDialog extends JDialog {
         add(contenu, BorderLayout.CENTER);
         add(bas, BorderLayout.SOUTH);
         getRootPane().setDefaultButton(fermer);
-        setMinimumSize(new Dimension(520, 0));
+        setMinimumSize(new Dimension(640, 0));
         pack();
         setLocationRelativeTo(parent);
+    }
+
+    /** Une case par droit, avec une coche ou un tiret dessinés (indépendants de la police). */
+    private static javax.swing.JLabel tuile(String texte, boolean accorde) {
+        java.awt.Color c = accorde ? Theme.succes() : Theme.texteSecondaire();
+        javax.swing.JLabel l = new javax.swing.JLabel(texte) {
+            @Override
+            protected void paintComponent(java.awt.Graphics g) {
+                java.awt.Graphics2D g2 = (java.awt.Graphics2D) g.create();
+                g2.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(Widgets.alpha(c, accorde ? 38 : 16));
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 14, 14);
+                int y = getHeight() / 2;
+                g2.setColor(c);
+                g2.setStroke(new java.awt.BasicStroke(2.2f, java.awt.BasicStroke.CAP_ROUND, java.awt.BasicStroke.JOIN_ROUND));
+                if (accorde) {
+                    g2.drawPolyline(new int[]{12, 16, 23}, new int[]{y, y + 4, y - 4}, 3);
+                } else {
+                    g2.drawLine(13, y, 22, y);
+                }
+                g2.dispose();
+                super.paintComponent(g);
+            }
+        };
+        l.setForeground(accorde ? Theme.texte() : Theme.texteSecondaire());
+        l.setBorder(new EmptyBorder(9, 32, 9, 10));
+        return l;
     }
 
     private static void ligne(JPanel p, java.awt.Component c, int haut) {

@@ -19,8 +19,8 @@ final class ActeDialog extends FormDialog {
         super(parent, existant == null ? "Nouvel acte" : "Modifier l'acte", existant == null ? "Ajouter" : "Enregistrer");
         this.service = service;
         this.existant = existant;
-        ajouter("LIBELLÉ", libelle);
-        ajouter("PRIX (MAD)", prix);
+        ajouter("Libellé", libelle);
+        ajouter("Prix (MAD)", prix);
         if (existant != null) {
             libelle.setText(existant.getLibelle());
             prix.setText(existant.getPrix().toPlainString());

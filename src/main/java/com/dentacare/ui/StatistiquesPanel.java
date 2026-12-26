@@ -57,7 +57,7 @@ final class StatistiquesPanel extends FondPanel {
 
         JPanel periode = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         periode.setOpaque(false);
-        periode.add(new ThemedLabel("DU", ThemedLabel.Style.LIBELLE_CHAMP));
+        periode.add(new ThemedLabel("Du", ThemedLabel.Style.LIBELLE_CHAMP));
         periode.add(debut);
         periode.add(new ThemedLabel("AU", ThemedLabel.Style.LIBELLE_CHAMP));
         periode.add(fin);
@@ -94,7 +94,7 @@ final class StatistiquesPanel extends FondPanel {
         source.setAlignmentX(LEFT_ALIGNMENT);
         contenu.add(source);
         JScrollPane defilement = new JScrollPane(contenu);
-        defilement.setBorder(null);
+        defilement.setBorder(javax.swing.BorderFactory.createEmptyBorder());
         defilement.getViewport().setOpaque(false);
         defilement.setOpaque(false);
         add(defilement, BorderLayout.CENTER);

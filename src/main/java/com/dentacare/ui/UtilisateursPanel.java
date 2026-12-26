@@ -76,9 +76,7 @@ final class UtilisateursPanel extends FondPanel {
         titres.add(Box.createVerticalStrut(4));
         titres.add(sousTitre);
 
-        JButton nouveau = new JButton("+ Nouvel utilisateur");
-        nouveau.setFont(nouveau.getFont().deriveFont(Font.BOLD));
-        nouveau.putClientProperty("JButton.buttonType", "default");
+        JButton nouveau = Pages.principal("+ Nouvel utilisateur");
         nouveau.addActionListener(e -> nouvelUtilisateur());
         boutonEtat.addActionListener(e -> basculerEtat());
         boutonMotDePasse.addActionListener(e -> reinitialiserMotDePasse());
@@ -114,7 +112,7 @@ final class UtilisateursPanel extends FondPanel {
         table.getColumnModel().getColumn(4).setPreferredWidth(170);
 
         JScrollPane defilement = new JScrollPane(table);
-        defilement.setBorder(null);
+        defilement.setBorder(javax.swing.BorderFactory.createEmptyBorder());
         defilement.getViewport().setOpaque(false);
 
         CardPanel carte = new CardPanel(new BorderLayout(), 14);
@@ -244,7 +242,7 @@ final class UtilisateursPanel extends FondPanel {
             l.setFont(l.getFont().deriveFont(Font.BOLD));
             l.setHorizontalAlignment(SwingConstants.LEFT);
             if (!selectionne) {
-                l.setForeground("Actif".equals(valeur) ? Theme.SUCCES : Theme.ERREUR);
+                l.setForeground("Actif".equals(valeur) ? Theme.succes() : Theme.erreur());
             }
             return l;
         }

@@ -54,8 +54,8 @@ final class FactureDialog extends FormDialog {
         onglets.addTab("Lignes libres (catalogue)", ongletLignes());
         onglets.setPreferredSize(new Dimension(520, 280));
 
-        ajouter("PATIENT", patient);
-        ajouter("CONTENU DE LA FACTURE", onglets);
+        ajouter("Patient", patient);
+        ajouter("Contenu de la facture", onglets);
         patient.addActionListener(e -> chargerActes());
         construire(580);
         chargerActes();

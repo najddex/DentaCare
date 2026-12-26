@@ -46,10 +46,10 @@ final class ActesRdvDialog extends JDialog {
         table.getSelectionModel().addListSelectionListener(e -> supprimer.setEnabled(selection() != null));
 
         JPanel saisie = new FondPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
-        saisie.add(new ThemedLabel("ACTE", ThemedLabel.Style.LIBELLE_CHAMP));
+        saisie.add(new ThemedLabel("Acte", ThemedLabel.Style.LIBELLE_CHAMP));
         actes.setPreferredSize(new Dimension(280, 36));
         saisie.add(actes);
-        saisie.add(new ThemedLabel("QTÉ", ThemedLabel.Style.LIBELLE_CHAMP));
+        saisie.add(new ThemedLabel("Qté", ThemedLabel.Style.LIBELLE_CHAMP));
         saisie.add(quantite);
         saisie.add(ajouter);
 

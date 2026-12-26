@@ -56,7 +56,7 @@ final class FactureDetailDialog extends JDialog {
         tables.add(new JScrollPane(Pages.table(modeleLignes)));
         tables.add(new JScrollPane(Pages.table(modelePaiements)));
 
-        zonePaiement.add(new ThemedLabel("MONTANT (MAD)", ThemedLabel.Style.LIBELLE_CHAMP));
+        zonePaiement.add(new ThemedLabel("Montant (MAD)", ThemedLabel.Style.LIBELLE_CHAMP));
         montant.setPreferredSize(new Dimension(110, 36));
         zonePaiement.add(montant);
         mode.setPreferredSize(new Dimension(130, 36));

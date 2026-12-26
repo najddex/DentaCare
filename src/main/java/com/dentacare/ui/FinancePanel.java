@@ -138,9 +138,9 @@ final class FinancePanel extends FondPanel {
 
     static Color couleurStatut(String libelle) {
         if (StatutFacture.PAYEE.getLibelle().equals(libelle)) {
-            return Theme.SUCCES;
+            return Theme.succes();
         }
-        return StatutFacture.PARTIELLE.getLibelle().equals(libelle) ? Theme.AVERTISSEMENT : Theme.ERREUR;
+        return StatutFacture.PARTIELLE.getLibelle().equals(libelle) ? Theme.avertissement() : Theme.erreur();
     }
 
     private static void remplir(DefaultTableModel m, List<Facture> liste) {

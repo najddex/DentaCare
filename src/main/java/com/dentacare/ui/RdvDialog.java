@@ -40,12 +40,12 @@ final class RdvDialog extends FormDialog {
         }
         date.putClientProperty("JTextField.placeholderText", "jj/mm/aaaa");
         motif.putClientProperty("JTextField.placeholderText", "ex. Détartrage, douleur molaire…");
-        ajouter("PATIENT", patient);
-        ajouter("DENTISTE", dentiste);
-        ajouter("DATE (JJ/MM/AAAA)", date);
-        ajouter("HEURE", heure);
-        ajouter("DURÉE (MINUTES)", duree);
-        ajouter("MOTIF", motif);
+        ajouter("Patient", patient);
+        ajouter("Dentiste", dentiste);
+        ajouter("Date (JJ/MM/AAAA)", date);
+        ajouter("Heure", heure);
+        ajouter("Durée (minutes)", duree);
+        ajouter("Motif", motif);
 
         if (existant != null) {
             selectionner(patient, existant.getPatient().getId());

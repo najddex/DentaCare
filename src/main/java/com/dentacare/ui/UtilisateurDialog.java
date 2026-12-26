@@ -29,7 +29,7 @@ final class UtilisateurDialog extends JDialog {
     private final JPasswordField champMotDePasse = new JPasswordField();
     private final JPasswordField champConfirmation = new JPasswordField();
     private final AlertPanel alerte = new AlertPanel(340);
-    private final JButton boutonCreer = new JButton("Créer le compte");
+    private final JButton boutonCreer = Pages.principal("Créer le compte");
     private boolean cree;
 
     UtilisateurDialog(Window parent, AuthService auth) {
@@ -54,8 +54,6 @@ final class UtilisateurDialog extends JDialog {
 
         JButton annuler = new JButton("Annuler");
         annuler.addActionListener(e -> dispose());
-        boutonCreer.setFont(boutonCreer.getFont().deriveFont(Font.BOLD));
-        boutonCreer.putClientProperty("JButton.buttonType", "default");
         boutonCreer.addActionListener(e -> creer());
         JPanel boutons = new FondPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         boutons.setBorder(new EmptyBorder(8, 28, 20, 28));

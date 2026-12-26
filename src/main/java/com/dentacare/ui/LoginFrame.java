@@ -12,7 +12,6 @@ import javax.swing.JTextField;
 import javax.swing.border.EmptyBorder;
 import java.awt.Dimension;
 import java.awt.Font;
-import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GridBagConstraints;
@@ -20,21 +19,22 @@ import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.util.Arrays;
 
-/** Écran de connexion (module Auth) — maquette 7.1 de la charte graphique. */
+/** Écran de connexion (module Auth) : carte centrée sur fond clair, champs à icônes, deux actions. */
 public final class LoginFrame extends JFrame {
 
     private final AppContext ctx;
     private final JTextField champLogin = new JTextField();
     private final JPasswordField champMotDePasse = new JPasswordField();
     private final AlertPanel alerte = new AlertPanel(290);
-    private final JButton boutonConnexion = new JButton("Se connecter");
+    private final JButton boutonConnexion = Pages.principal("Se connecter");
 
     private static final String PREF_LOGIN = "login.memorise";
 
     private final ThemedLabel erreurLogin = new ThemedLabel("", ThemedLabel.Style.NOTE);
     private final ThemedLabel erreurMotDePasse = new ThemedLabel("", ThemedLabel.Style.NOTE);
-    private final javax.swing.JCheckBox souvenir = new javax.swing.JCheckBox("Se souvenir de mon identifiant");
-    private final FondDegrade fond = new FondDegrade();
+    private final javax.swing.JCheckBox souvenir = new javax.swing.JCheckBox("Enregistrer mon login");
+    private final JButton boutonAnnuler = BoutonPrincipal.doux("Annuler");
+    private final JPanel fond = new FondPanel(new GridBagLayout());
     private CarteAnimee carte;
     private float apparition;
 
@@ -57,6 +57,7 @@ public final class LoginFrame extends JFrame {
 
         champLogin.addActionListener(e -> champMotDePasse.requestFocusInWindow());
         boutonConnexion.addActionListener(e -> seConnecter());
+        boutonAnnuler.addActionListener(e -> annuler());
         champLogin.getDocument().addDocumentListener(effaceur(erreurLogin));
         champMotDePasse.getDocument().addDocumentListener(effaceur(erreurMotDePasse));
 
@@ -123,7 +124,7 @@ public final class LoginFrame extends JFrame {
 
     private JPanel creerCarte() {
         carte = new CarteAnimee();
-        carte.setBorder(new EmptyBorder(32, 36, 32, 36));
+        carte.setBorder(new EmptyBorder(36, 40, 36, 40));
 
         GridBagConstraints g = new GridBagConstraints();
         g.gridx = 0;
@@ -131,32 +132,35 @@ public final class LoginFrame extends JFrame {
         g.fill = GridBagConstraints.HORIZONTAL;
         g.anchor = GridBagConstraints.WEST;
 
-        champLogin.putClientProperty("JTextField.placeholderText", "ex. secretaire.nadia");
-        champLogin.setPreferredSize(new Dimension(100, 40));
-        champMotDePasse.setPreferredSize(new Dimension(100, 40));
+        champLogin.putClientProperty("JTextField.placeholderText", "Nom d'utilisateur");
+        champLogin.putClientProperty("JTextField.leadingIcon", new Icones(Icones.Type.UTILISATEUR, 18));
+        champLogin.setPreferredSize(new Dimension(100, 44));
+        champLogin.getAccessibleContext().setAccessibleName("Nom d'utilisateur");
+
+        champMotDePasse.putClientProperty("JTextField.placeholderText", "Mot de passe");
+        champMotDePasse.putClientProperty("JTextField.leadingIcon", new Icones(Icones.Type.CADENAS, 18));
         champMotDePasse.putClientProperty("JPasswordField.showRevealButton", true);
-        boutonConnexion.setFont(boutonConnexion.getFont().deriveFont(Font.BOLD));
-        boutonConnexion.setPreferredSize(new Dimension(100, 42));
+        champMotDePasse.setPreferredSize(new Dimension(100, 44));
+        champMotDePasse.getAccessibleContext().setAccessibleName("Mot de passe");
 
         int ligne = 0;
-        ligne = ajouter(carte, g, ligne, new LogoPanel(44, false, true), 0);
-        ligne = ajouter(carte, g, ligne, new ThemedLabel("Connexion", ThemedLabel.Style.SECTION), 26);
-        ligne = ajouter(carte, g, ligne, new ThemedLabel("Accès réservé au personnel du cabinet", ThemedLabel.Style.SECONDAIRE), 2);
-        ligne = ajouter(carte, g, ligne, new ThemedLabel("IDENTIFIANT", ThemedLabel.Style.LIBELLE_CHAMP), 20);
-        ligne = ajouter(carte, g, ligne, champLogin, 6);
-        erreurLogin.setForeground(Theme.ERREUR);
+        ligne = ajouter(carte, g, ligne, new LogoPanel(34, false, false), 0);
+        ligne = ajouter(carte, g, ligne, new ThemedLabel("Bienvenue", ThemedLabel.Style.TITRE), 24);
+        ligne = ajouter(carte, g, ligne, new ThemedLabel("Connectez-vous à votre espace de gestion", ThemedLabel.Style.SOUS_TITRE), 4);
+        ligne = ajouter(carte, g, ligne, champLogin, 26);
+        erreurLogin.setForeground(Theme.erreur());
         erreurLogin.setText(" ");
-        ligne = ajouter(carte, g, ligne, erreurLogin, 2);
-        ligne = ajouter(carte, g, ligne, new ThemedLabel("MOT DE PASSE", ThemedLabel.Style.LIBELLE_CHAMP), 8);
+        ligne = ajouter(carte, g, ligne, erreurLogin, 3);
         ligne = ajouter(carte, g, ligne, champMotDePasse, 6);
-        erreurMotDePasse.setForeground(Theme.ERREUR);
+        erreurMotDePasse.setForeground(Theme.erreur());
         erreurMotDePasse.setText(" ");
-        ligne = ajouter(carte, g, ligne, erreurMotDePasse, 2);
+        ligne = ajouter(carte, g, ligne, erreurMotDePasse, 3);
 
         souvenir.setOpaque(false);
         javax.swing.JButton oublie = new javax.swing.JButton("Mot de passe oublié ?");
         oublie.putClientProperty("JButton.buttonType", "borderless");
-        oublie.setForeground(Theme.accent());
+        oublie.setFont(Theme.semiGras(oublie.getFont(), 13f));
+        oublie.setForeground(Theme.isSombre() ? Theme.accent() : Theme.MARINE);
         oublie.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
         oublie.addActionListener(e -> {
             RecuperationDialog d = new RecuperationDialog(this, ctx.authService(), champLogin.getText());
@@ -172,10 +176,29 @@ public final class LoginFrame extends JFrame {
         options.setOpaque(false);
         options.add(souvenir, java.awt.BorderLayout.WEST);
         options.add(oublie, java.awt.BorderLayout.EAST);
-        ligne = ajouter(carte, g, ligne, options, 4);
+        ligne = ajouter(carte, g, ligne, options, 6);
         ligne = ajouter(carte, g, ligne, alerte, 10);
-        ajouter(carte, g, ligne, boutonConnexion, 14);
+
+        JPanel actions = new JPanel(new java.awt.GridLayout(1, 2, 12, 0));
+        actions.setOpaque(false);
+        boutonConnexion.setPreferredSize(new Dimension(100, 44));
+        boutonAnnuler.setPreferredSize(new Dimension(100, 44));
+        actions.add(boutonConnexion);
+        actions.add(boutonAnnuler);
+        ajouter(carte, g, ligne, actions, 20);
         return carte;
+    }
+
+    /** Efface la saisie et les messages, et remet le curseur sur l'identifiant. */
+    private void annuler() {
+        champLogin.setText("");
+        champMotDePasse.setText("");
+        erreurLogin.setText(" ");
+        erreurMotDePasse.setText(" ");
+        champLogin.putClientProperty("JComponent.outline", null);
+        champMotDePasse.putClientProperty("JComponent.outline", null);
+        alerte.masquer();
+        champLogin.requestFocusInWindow();
     }
 
     /** Carte de connexion avec décalage vertical et transparence animables. */
@@ -184,7 +207,7 @@ public final class LoginFrame extends JFrame {
         private float alpha;
 
         CarteAnimee() {
-            super(new GridBagLayout(), 24);
+            super(new GridBagLayout(), 14);
         }
 
         void setDecalage(int d, float a) {
@@ -197,7 +220,7 @@ public final class LoginFrame extends JFrame {
 
         @Override
         public Dimension getPreferredSize() {
-            return new Dimension(420, super.getPreferredSize().height);
+            return new Dimension(460, super.getPreferredSize().height);
         }
 
         @Override
@@ -262,6 +285,9 @@ public final class LoginFrame extends JFrame {
                         preferences().remove(PREF_LOGIN);
                     }
                     dispose();
+                    if (utilisateur.getRole() == com.dentacare.model.Role.ADMIN) {
+                        Theme.entrerModeAdmin();
+                    }
                     new MainFrame(ctx).setVisible(true);
                 },
                 erreur -> {
@@ -282,25 +308,5 @@ public final class LoginFrame extends JFrame {
 
     void afficherErreur(String message) {
         alerte.afficher(message);
-    }
-
-    // ------------------------------------------------------------------ fond
-
-    /** Fond dégradé bleu profond vers turquoise sombre (comme la maquette). */
-    private static final class FondDegrade extends JPanel {
-
-        FondDegrade() {
-            super(new GridBagLayout());
-        }
-
-        @Override
-        protected void paintComponent(Graphics g) {
-            Graphics2D g2 = (Graphics2D) g.create();
-            java.awt.Color debut = Theme.isSombre() ? new java.awt.Color(0x0B1220) : Theme.BLEU_PROFOND;
-            java.awt.Color fin = Theme.isSombre() ? new java.awt.Color(0x064E3B) : new java.awt.Color(0x0E9F83);
-            g2.setPaint(new GradientPaint(0, 0, debut, getWidth(), getHeight(), fin));
-            g2.fillRect(0, 0, getWidth(), getHeight());
-            g2.dispose();
-        }
     }
 }

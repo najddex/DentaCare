@@ -29,17 +29,17 @@ final class PatientDialog extends FormDialog {
         naissance.putClientProperty("JTextField.placeholderText", "ex. 14/03/1992");
         telephone.putClientProperty("JTextField.placeholderText", "ex. 0661234567");
         email.putClientProperty("JTextField.placeholderText", "facultatif");
-        ajouter("NOM", nom);
-        ajouter("PRÉNOM", prenom);
-        ajouter("DATE DE NAISSANCE (JJ/MM/AAAA)", naissance);
-        ajouter("TÉLÉPHONE", telephone);
-        ajouter("E-MAIL", email);
-        ajouter("ADRESSE", adresse);
+        ajouter("Nom", nom);
+        ajouter("Prénom", prenom);
+        ajouter("Date de naissance (JJ/MM/AAAA)", naissance);
+        ajouter("Téléphone", telephone);
+        ajouter("E-mail", email);
+        ajouter("Adresse", adresse);
         antecedents.setLineWrap(true);
         antecedents.setWrapStyleWord(true);
         JScrollPane defilement = new JScrollPane(antecedents);
         defilement.setPreferredSize(new Dimension(300, 80));
-        ajouter("ANTÉCÉDENTS / ALLERGIES", defilement);
+        ajouter("Antécédents / allergies", defilement);
         if (existant != null) {
             nom.setText(existant.getNom());
             prenom.setText(existant.getPrenom());

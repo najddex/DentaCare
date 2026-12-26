@@ -33,7 +33,7 @@ abstract class FormDialog extends JDialog {
 
     FormDialog(Window parent, String titre, String libelleOk) {
         super(parent, titre, ModalityType.APPLICATION_MODAL);
-        boutonOk = new JButton(libelleOk);
+        boutonOk = Pages.principal(libelleOk);
         g.gridx = 0;
         g.weightx = 1;
         g.fill = GridBagConstraints.HORIZONTAL;
@@ -61,8 +61,6 @@ abstract class FormDialog extends JDialog {
 
         JButton annuler = new JButton("Annuler");
         annuler.addActionListener(e -> dispose());
-        boutonOk.setFont(boutonOk.getFont().deriveFont(Font.BOLD));
-        boutonOk.putClientProperty("JButton.buttonType", "default");
         boutonOk.addActionListener(e -> {
             alerte.masquer();
             try {

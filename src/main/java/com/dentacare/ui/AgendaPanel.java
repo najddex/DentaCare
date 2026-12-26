@@ -42,6 +42,7 @@ final class AgendaPanel extends FondPanel {
     private final JButton annuler = new JButton("Annuler");
     private final JButton actes = new JButton("Actes réalisés");
     private LocalDate jour = LocalDate.now();
+    private final AgendaCalendrier calendrier = new AgendaCalendrier(i -> table.setRowSelectionInterval(i, i));
     private List<RendezVous> donnees = new ArrayList<>();
 
     AgendaPanel(AgendaService service, Session session) {
@@ -62,7 +63,8 @@ final class AgendaPanel extends FondPanel {
         for (JButton b : new JButton[]{modifier, confirmer, terminer, absent, annuler}) {
             b.setVisible(session.peut(Permission.GERER_RDV));
         }
-        add(Pages.entete("Agenda", "Rendez-vous du cabinet (lundi au samedi, 08:00 – 17:00)",
+        boolean dentiste = session.getUtilisateur().getRole() == com.dentacare.model.Role.DENTISTE;
+        add(Pages.entete(dentiste ? "Mes rendez-vous" : "Agenda", "Lundi au samedi, 08:00 – 17:00",
                 Pages.rangee(nouveau)), BorderLayout.NORTH);
 
         JButton precedent = new JButton(new Icones(Icones.Type.CHEVRON_G, 16));
@@ -77,6 +79,7 @@ final class AgendaPanel extends FondPanel {
         ButtonGroup groupe = new ButtonGroup();
         groupe.add(vueJour);
         groupe.add(vueSemaine);
+        vueSemaine.setSelected(true);
         vueJour.addActionListener(e -> charger());
         vueSemaine.addActionListener(e -> charger());
 
@@ -107,7 +110,7 @@ final class AgendaPanel extends FondPanel {
         barre.add(javax.swing.Box.createVerticalStrut(10));
         barre.add(actionsRdv);
         centre.add(barre, BorderLayout.NORTH);
-        centre.add(Pages.carte(table), BorderLayout.CENTER);
+        centre.add(calendrier, BorderLayout.CENTER);
         add(centre, BorderLayout.CENTER);
 
         Pages.colorer(table, 6, AgendaPanel::couleurStatut);
@@ -118,11 +121,11 @@ final class AgendaPanel extends FondPanel {
 
     static Color couleurStatut(String libelle) {
         if (StatutRdv.CONFIRME.getLibelle().equals(libelle)) {
-            return Theme.SUCCES;
+            return Theme.succes();
         } else if (StatutRdv.ANNULE.getLibelle().equals(libelle)) {
-            return Theme.ERREUR;
+            return Theme.erreur();
         } else if (StatutRdv.ABSENT.getLibelle().equals(libelle)) {
-            return Theme.AVERTISSEMENT;
+            return Theme.avertissement();
         } else if (StatutRdv.TERMINE.getLibelle().equals(libelle)) {
             return Theme.texteSecondaire();
         }
@@ -147,13 +150,15 @@ final class AgendaPanel extends FondPanel {
                 + AgendaService.lundi(j).plusDays(6).format(Formats.DATE)
                 : j.format(f));
         UiTask.executer(() -> modeSemaine ? service.rendezVousSemaine(j) : service.rendezVousDuJour(j), liste -> {
-            donnees = liste;
+            donnees = session.getUtilisateur().getRole() != com.dentacare.model.Role.DENTISTE ? liste
+                    : liste.stream().filter(r -> r.getDentiste().getId() == session.getUtilisateur().getId()).toList();
             modele.setRowCount(0);
-            for (RendezVous r : liste) {
+            for (RendezVous r : donnees) {
                 modele.addRow(new Object[]{r.getDateHeure().toLocalDate().format(DateTimeFormatter.ofPattern("EEE dd/MM", Locale.FRENCH)),
                         Formats.heure(r.getDateHeure()), Formats.heure(r.getFin()), r.getPatient().getNomComplet(),
                         r.getDentiste().getNomComplet(), r.getMotif() == null ? "" : r.getMotif(), r.getStatut().getLibelle()});
             }
+            calendrier.montrer(donnees, modeSemaine ? AgendaService.lundi(j) : j, modeSemaine ? 6 : 1);
             actualiserBoutons();
         }, t -> Pages.erreur(this, t));
     }
@@ -172,7 +177,7 @@ final class AgendaPanel extends FondPanel {
     private RendezVous verifier(boolean ouvert) {
         RendezVous r = selection();
         if (r == null) {
-            Toast.indice(this, "Sélectionnez d'abord un rendez-vous dans la liste");
+            Toast.indice(this, "Sélectionnez d'abord un rendez-vous dans le calendrier");
             return null;
         }
         if (ouvert && r.getStatut() != StatutRdv.PLANIFIE && r.getStatut() != StatutRdv.CONFIRME) {
@@ -240,7 +245,7 @@ final class AgendaPanel extends FondPanel {
     private void saisirActes() {
         RendezVous r = selection();
         if (r == null) {
-            Toast.indice(this, "Sélectionnez d'abord un rendez-vous dans la liste");
+            Toast.indice(this, "Sélectionnez d'abord un rendez-vous dans le calendrier");
             return;
         }
         if (r.getStatut() == StatutRdv.ANNULE || r.getStatut() == StatutRdv.ABSENT) {

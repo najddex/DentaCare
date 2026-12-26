@@ -2,11 +2,7 @@ package com.dentacare.ui;
 
 import javax.swing.JLabel;
 import javax.swing.UIManager;
-import java.awt.Color;
 import java.awt.Font;
-import java.awt.font.TextAttribute;
-import java.util.HashMap;
-import java.util.Map;
 
 /** Libellé dont la police et la couleur suivent la charte graphique, thème clair ou sombre. */
 final class ThemedLabel extends JLabel {
@@ -16,9 +12,18 @@ final class ThemedLabel extends JLabel {
     private final Style style;
 
     ThemedLabel(String texte, Style style) {
-        super(texte);
+        super(style == Style.LIBELLE_CHAMP ? casseNormale(texte) : texte);
         this.style = style;
         appliquer();
+    }
+
+    /** « NOUVEAU MOT DE PASSE » devient « Nouveau mot de passe » : les majuscules espacées fatiguent la lecture. */
+    private static String casseNormale(String texte) {
+        if (texte == null || texte.length() < 4 || !texte.equals(texte.toUpperCase(java.util.Locale.ROOT))) {
+            return texte;
+        }
+        String bas = texte.toLowerCase(java.util.Locale.ROOT);
+        return Character.toUpperCase(bas.charAt(0)) + bas.substring(1);
     }
 
     /** Appelée à chaque changement de thème : on réapplique la charte. */
@@ -34,7 +39,7 @@ final class ThemedLabel extends JLabel {
         Font base = UIManager.getFont("Label.font");
         switch (style) {
             case CHIFFRE -> {
-                setFont(base.deriveFont(Font.BOLD, 32f));
+                setFont(Theme.semiGras(base, 30f));
                 setForeground(Theme.texte());
             }
             case NOTE -> {
@@ -42,7 +47,7 @@ final class ThemedLabel extends JLabel {
                 setForeground(Theme.texteSecondaire());
             }
             case TITRE -> {
-                setFont(base.deriveFont(Font.BOLD, 26f));
+                setFont(Theme.semiGras(base, 24f));
                 setForeground(Theme.texte());
             }
             case SOUS_TITRE -> {
@@ -50,13 +55,12 @@ final class ThemedLabel extends JLabel {
                 setForeground(Theme.texteSecondaire());
             }
             case SECTION -> {
-                setFont(base.deriveFont(Font.BOLD, 16f));
+                setFont(Theme.semiGras(base, 15f));
                 setForeground(Theme.texte());
             }
             case LIBELLE_CHAMP -> {
-                Map<TextAttribute, Object> attributs = new HashMap<>();
-                attributs.put(TextAttribute.TRACKING, 0.05f);
-                setFont(base.deriveFont(Font.BOLD, 11f).deriveFont(attributs));
+                // libellé de champ ou de groupe : casse normale, graisse semi-grasse, pas de majuscules espacées
+                setFont(Theme.semiGras(base, 12.5f));
                 setForeground(Theme.texteSecondaire());
             }
             case SECONDAIRE -> {
@@ -64,7 +68,7 @@ final class ThemedLabel extends JLabel {
                 setForeground(Theme.texteSecondaire());
             }
             case BARRE_NOM -> {
-                setFont(base.deriveFont(Font.BOLD, 14f));
+                setFont(Theme.semiGras(base, 14f));
                 setForeground(Theme.texte());
             }
             case BARRE_SECONDAIRE -> {

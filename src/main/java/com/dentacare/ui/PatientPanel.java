@@ -55,9 +55,9 @@ final class PatientPanel extends FondPanel {
 
         JPanel barre = new JPanel(new BorderLayout(12, 0));
         barre.setOpaque(false);
-        recherche.putClientProperty("JTextField.placeholderText", "Rechercher un patient (nom, téléphone, n° de dossier)");
+        recherche.putClientProperty("JTextField.placeholderText", "Nom, téléphone ou n° de dossier");
         recherche.putClientProperty("JTextField.showClearButton", true);
-        recherche.setPreferredSize(new Dimension(420, 40));
+        recherche.setPreferredSize(new Dimension(340, 40));
         JPanel gauche = new JPanel(new FlowLayout(FlowLayout.LEFT, 14, 0));
         gauche.setOpaque(false);
         gauche.add(recherche);
@@ -74,7 +74,8 @@ final class PatientPanel extends FondPanel {
         centre.add(Pages.carte(table), BorderLayout.CENTER);
         add(centre, BorderLayout.CENTER);
 
-        Pages.colorer(table, 5, v -> "Archivé".equals(v) ? Theme.AVERTISSEMENT : Theme.SUCCES);
+        Pages.largeurs(table, 11, 20, 20, 22, 18, 12);
+        Pages.colorer(table, 5, v -> "Archivé".equals(v) ? Theme.avertissement() : Theme.succes());
         minuteur.setRepeats(false);
         recherche.getDocument().addDocumentListener(new DocumentListener() {
             @Override
@@ -148,6 +149,11 @@ final class PatientPanel extends FondPanel {
     private void actualiserBoutons() {
         Patient p = selection();
         archiver.setText(p != null && p.isArchive() ? "Restaurer" : "Archiver");
+        // les actions sur un dossier n'ont de sens que lorsqu'une ligne est sélectionnée
+        boolean choisi = p != null;
+        dossier.setEnabled(choisi);
+        modifier.setEnabled(choisi);
+        archiver.setEnabled(choisi);
     }
 
     void nouveauPatient() {

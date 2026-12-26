@@ -59,10 +59,10 @@ final class TimelineRdv extends JComponent {
 
     private static Color couleur(StatutRdv s) {
         return switch (s) {
-            case CONFIRME -> Theme.SUCCES;
+            case CONFIRME -> Theme.succes();
             case TERMINE -> new Color(0x6B7280);
-            case ANNULE -> Theme.ERREUR;
-            case ABSENT -> Theme.AVERTISSEMENT;
+            case ANNULE -> Theme.erreur();
+            case ABSENT -> Theme.avertissement();
             default -> new Color(0x3B82F6);
         };
     }

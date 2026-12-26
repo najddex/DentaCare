@@ -25,13 +25,15 @@ class CardPanel extends JPanel {
         int w = getWidth() - 1;
         int h = getHeight() - 3;
         if (!Theme.isSombre()) {
-            g2.setColor(new java.awt.Color(17, 24, 39, 10)); // ombre très douce
+            g2.setColor(new java.awt.Color(17, 24, 39, 8)); // ombre très douce
             g2.fillRoundRect(0, 2, w, h, rayon, rayon);
         }
         g2.setColor(Theme.surface());
         g2.fillRoundRect(0, 0, w, h, rayon, rayon);
-        g2.setColor(Theme.bordure());
-        g2.drawRoundRect(0, 0, w, h, rayon, rayon);
+        if (Theme.isSombre()) {
+            g2.setColor(Theme.bordure());
+            g2.drawRoundRect(0, 0, w, h, rayon, rayon);
+        }
         g2.dispose();
         super.paintComponent(g);
     }

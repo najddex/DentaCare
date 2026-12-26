@@ -40,7 +40,7 @@ final class AlertPanel extends JPanel {
     private void appliquerStyle() {
         Font base = UIManager.getFont("Label.font");
         texte.setFont(base.deriveFont(Font.BOLD, 13f));
-        texte.setForeground(Theme.ERREUR);
+        texte.setForeground(Theme.erreur());
     }
 
     void afficher(String message) {
@@ -61,10 +61,10 @@ final class AlertPanel extends JPanel {
         Graphics2D g2 = (Graphics2D) g.create();
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         Shape forme = new RoundRectangle2D.Float(0, 0, getWidth(), getHeight(), 8, 8);
-        g2.setColor(new Color(Theme.ERREUR.getRed(), Theme.ERREUR.getGreen(), Theme.ERREUR.getBlue(), 31));
+        g2.setColor(new Color(Theme.erreur().getRed(), Theme.erreur().getGreen(), Theme.erreur().getBlue(), 31));
         g2.fill(forme);
         g2.setClip(forme);
-        g2.setColor(Theme.ERREUR);
+        g2.setColor(Theme.erreur());
         g2.fillRect(0, 0, 4, getHeight());
         g2.dispose();
         super.paintComponent(g);

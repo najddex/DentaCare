@@ -2,27 +2,31 @@ package com.dentacare.ui;
 
 import javax.swing.Box;
 import javax.swing.BoxLayout;
+import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComponent;
-import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingConstants;
-import javax.swing.UIManager;
 import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.table.JTableHeader;
+import javax.swing.table.TableCellRenderer;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
-import java.awt.Font;
+import java.awt.Dimension;
 import java.util.function.Function;
 
 /** Briques d'interface communes aux écrans de modules (en-tête, tableau, boutons). */
 final class Pages {
+
+    /** Marge intérieure commune aux cellules et aux en-têtes : c'est elle qui aligne les colonnes. */
+    private static final int MARGE_CELLULE = 16;
 
     private Pages() {
     }
@@ -64,11 +68,9 @@ final class Pages {
         return p;
     }
 
+    /** Bouton d'action principale de l'écran (une seule par écran). */
     static JButton principal(String texte) {
-        JButton b = new JButton(texte);
-        b.setFont(b.getFont().deriveFont(Font.BOLD));
-        b.putClientProperty("JButton.buttonType", "default");
-        return b;
+        return new BoutonPrincipal(texte);
     }
 
     static DefaultTableModel modele(String... colonnes) {
@@ -101,32 +103,51 @@ final class Pages {
                 }
             }
         };
-        if (t.getTableHeader().getDefaultRenderer() instanceof DefaultTableCellRenderer r) {
-            r.setHorizontalAlignment(SwingConstants.LEFT);
-        }
-        t.getTableHeader().setFont(t.getTableHeader().getFont().deriveFont(Font.BOLD, 12f));
-        t.setRowHeight(46);
+        t.setRowHeight(48);
         t.setShowVerticalLines(false);
+        t.setShowHorizontalLines(true);
+        t.setGridColor(Theme.bordure());
+        t.setIntercellSpacing(new Dimension(0, 1));
         t.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         t.setFillsViewportHeight(true);
-        t.getTableHeader().setReorderingAllowed(false);
+        t.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
+        t.setDefaultRenderer(Object.class, new Cellule(SwingConstants.LEFT));
+
+        JTableHeader entete = t.getTableHeader();
+        entete.setReorderingAllowed(false);
+        entete.setResizingAllowed(false);
+        entete.setDefaultRenderer(new EnTete());
         return t;
+    }
+
+    /**
+     * Répartit la largeur entre les colonnes selon des poids relatifs (ex. 1, 2, 2, 2, 2, 1).
+     * Évite les colonnes toutes égales, où un numéro de dossier occupe autant de place qu'un nom.
+     */
+    static void largeurs(JTable table, int... poids) {
+        table.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
+        for (int i = 0; i < poids.length && i < table.getColumnCount(); i++) {
+            table.getColumnModel().getColumn(i).setPreferredWidth(poids[i] * 100);
+        }
     }
 
     /** Tableau dans une carte arrondie. */
     static CardPanel carte(JTable table) {
         JScrollPane defilement = new JScrollPane(table);
-        defilement.setBorder(null);
+        // Bordure vide explicite : avec setBorder(null), FlatLaf réinstalle sa propre bordure
+        // à chaque mise à jour du thème, ce qui dessinait un deuxième cadre à l'intérieur de la carte.
+        defilement.setBorder(BorderFactory.createEmptyBorder());
+        defilement.setViewportBorder(BorderFactory.createEmptyBorder());
         defilement.getViewport().setOpaque(false);
         CardPanel carte = new CardPanel(new BorderLayout(), 14);
-        carte.setBorder(new EmptyBorder(8, 8, 8, 8));
+        carte.setBorder(new EmptyBorder(6, 6, 6, 6));
         carte.add(defilement, BorderLayout.CENTER);
         return carte;
     }
 
     /** Affiche une colonne sous forme de « pilule » colorée selon sa valeur texte (statuts). */
     static void colorer(JTable table, int colonne, Function<String, Color> couleur) {
-        table.getColumnModel().getColumn(colonne).setCellRenderer(new javax.swing.table.TableCellRenderer() {
+        table.getColumnModel().getColumn(colonne).setCellRenderer(new TableCellRenderer() {
             private final Pilule pilule = new Pilule();
 
             @Override
@@ -134,14 +155,13 @@ final class Pages {
                                                             int ligne, int col) {
                 Color c = couleur.apply(String.valueOf(valeur));
                 pilule.regler(String.valueOf(valeur), c != null ? c : Theme.texteSecondaire(),
-                        sel ? t.getSelectionBackground() : (ligne % 2 == 1 && UIManager.getColor("Table.alternateRowColor") != null
-                                ? UIManager.getColor("Table.alternateRowColor") : t.getBackground()));
+                        sel ? t.getSelectionBackground() : t.getBackground());
                 return pilule;
             }
         });
     }
 
-    /** Étiquette arrondie : fond = couleur à 20 %, texte = couleur. */
+    /** Étiquette de statut : fond = couleur très atténuée, texte = couleur, coins arrondis. */
     private static final class Pilule extends JPanel {
         private String texte = "";
         private Color couleur = Color.GRAY;
@@ -162,24 +182,60 @@ final class Pages {
             java.awt.Graphics2D g2 = (java.awt.Graphics2D) g.create();
             g2.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
             g2.setRenderingHint(java.awt.RenderingHints.KEY_TEXT_ANTIALIASING, java.awt.RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-            g2.setFont(getFont().deriveFont(Font.BOLD, 12f));
+            g2.setFont(Theme.semiGras(getFont(), 12f));
             java.awt.FontMetrics fm = g2.getFontMetrics();
-            int w = fm.stringWidth(texte) + 24;
-            int h = 26;
-            int x = 14;
+            int w = fm.stringWidth(texte) + 20;
+            int h = 24;
+            int x = MARGE_CELLULE;
             int y = (getHeight() - h) / 2;
-            g2.setColor(new Color(couleur.getRed(), couleur.getGreen(), couleur.getBlue(), 46));
+            g2.setColor(new Color(couleur.getRed(), couleur.getGreen(), couleur.getBlue(), 36));
             g2.fillRoundRect(x, y, w, h, h, h);
             g2.setColor(couleur);
-            g2.drawString(texte, x + 12, y + (h + fm.getAscent() - fm.getDescent()) / 2);
+            g2.drawString(texte, x + 10, y + (h + fm.getAscent() - fm.getDescent()) / 2);
             g2.dispose();
         }
     }
 
+    /** Cellule standard : marge intérieure fixe (alignée sur l'en-tête), pas de cadre de focus. */
+    private static final class Cellule extends DefaultTableCellRenderer {
+        private final int alignement;
+
+        Cellule(int alignement) {
+            this.alignement = alignement;
+        }
+
+        int alignement() {
+            return alignement;
+        }
+
+        @Override
+        public Component getTableCellRendererComponent(JTable table, Object valeur, boolean sel, boolean focus,
+                                                        int ligne, int col) {
+            super.getTableCellRendererComponent(table, valeur, sel, false, ligne, col);
+            setBorder(new EmptyBorder(0, MARGE_CELLULE, 0, MARGE_CELLULE));
+            setHorizontalAlignment(alignement);
+            return this;
+        }
+    }
+
+    /** En-tête de colonne : texte secondaire discret, même marge et même alignement que les cellules. */
+    private static final class EnTete extends DefaultTableCellRenderer {
+        @Override
+        public Component getTableCellRendererComponent(JTable table, Object valeur, boolean sel, boolean focus,
+                                                        int ligne, int col) {
+            super.getTableCellRendererComponent(table, valeur, false, false, ligne, col);
+            setFont(Theme.semiGras(table.getFont(), 12.5f));
+            setForeground(Theme.texteSecondaire());
+            setBackground(Theme.surface());
+            setBorder(new EmptyBorder(0, MARGE_CELLULE, 0, MARGE_CELLULE));
+            TableCellRenderer rendu = table.getColumnModel().getColumn(col).getCellRenderer();
+            setHorizontalAlignment(rendu instanceof Cellule c ? c.alignement() : SwingConstants.LEFT);
+            return this;
+        }
+    }
+
     static void alignerADroite(JTable table, int colonne) {
-        DefaultTableCellRenderer r = new DefaultTableCellRenderer();
-        r.setHorizontalAlignment(SwingConstants.RIGHT);
-        table.getColumnModel().getColumn(colonne).setCellRenderer(r);
+        table.getColumnModel().getColumn(colonne).setCellRenderer(new Cellule(SwingConstants.RIGHT));
     }
 
     static void erreur(Component parent, Throwable t) {

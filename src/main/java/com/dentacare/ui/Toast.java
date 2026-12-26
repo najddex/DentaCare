@@ -20,7 +20,7 @@ final class Toast {
     }
 
     static void succes(Component depuis, String message) {
-        afficher(depuis, "✓  " + message, Theme.SUCCES);
+        afficher(depuis, "✓  " + message, Theme.succes());
     }
 
     /** Rappel discret (« Sélectionnez d'abord une ligne ») : remplace les boutons grisés qui semblaient morts. */
