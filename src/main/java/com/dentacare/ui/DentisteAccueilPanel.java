@@ -27,100 +27,77 @@ final class DentisteAccueilPanel extends FondPanel {
     private record Dent(String etat, String note, int poche, String traitement, String suivi) { }
 
     private static final Dent SAINE = new Dent("Saine", "", 0, "", "");
-    private static final Color NUIT = new Color(0x151C26);
-    private static final Color CYAN = new Color(0x22E5EE);
 
     private record Fiche(Patient patient, int actes, Map<Integer, Dent> dents) { }
 
     private final AppContext ctx;
-    private final JPanel chiffres = new JPanel(new GridLayout(1, 4, 12, 0));
-    private final JPanel planning = colonne();
-    private final JPanel suivis = colonne();
-    private final JPanel recents = colonne();
-    private final JLabel entete = new JLabel("Aucun patient sélectionné");
-    private final JLabel detail = new JLabel("Cliquez sur un rendez-vous pour ouvrir la fiche.");
-    private final Odontogramme3D schema = new Odontogramme3D(this::choisir);
-    private final OdontoVue.Courbe courbe = new OdontoVue.Courbe();
-    private final OdontoVue.Interrupteur carie = new OdontoVue.Interrupteur();
-    private final OdontoVue.Interrupteur restauration = new OdontoVue.Interrupteur();
-    private final JLabel numeroDent = new JLabel();
-    private final JLabel identite = new JLabel();
-    private Fiche fiche;
-    private int choisie;
-    private final OdontoVue.Anatomie coupe = new OdontoVue.Anatomie();
+    private final JPanel liste = colonne();
+    private final JLabel resume = new JLabel();
+    private final JLabel entete = new JLabel("Choisissez un patient");
+    private final JLabel detail = new JLabel("La liste à gauche ouvre sa fiche dentaire.");
+    private final OdontogrammePlat schema = new OdontogrammePlat(COULEURS, this::choisir);
+    private final JCheckBox carie = new JCheckBox("Carie");
+    private final JCheckBox restauration = new JCheckBox("Obturée");
     private final JLabel infoDent = new JLabel();
     private final JLabel plan = new JLabel();
-    private final JButton diagnostic = new OdontoVue.Bouton("Ajouter un diagnostic", false);
-    private final JButton demarrer = new OdontoVue.Bouton("Démarrer le plan", true);
+    private final JButton diagnostic = new JButton("Diagnostic");
+    private final JButton demarrer = new JButton("Démarrer le plan");
+    private final JPanel outils = colonne();
+    private Fiche fiche;
+    private int choisie;
 
     DentisteAccueilPanel(AppContext ctx) {
-        super(new BorderLayout(12, 12));
+        super(new BorderLayout(20, 14));
         this.ctx = ctx;
-        chiffres.setOpaque(false);
+        setOpaque(true);
+        setBackground(Theme.fond());
+        resume.setFont(Theme.semiGras(resume.getFont(), 20f));
+        resume.setForeground(Theme.texte());
+        entete.setFont(Theme.semiGras(entete.getFont(), 18f));
 
-        JPanel centre = new JPanel(new BorderLayout(0, 8));
-        centre.setBackground(OdontoVue.PANNEAU);
-        centre.setBorder(new EmptyBorder(12, 12, 12, 12));
+        JScrollPane gauche = new JScrollPane(liste);
+        gauche.setBorder(null);
+        gauche.setOpaque(false);
+        gauche.getViewport().setOpaque(false);
+        gauche.setPreferredSize(new Dimension(250, 0));
+
+        JPanel centre = new JPanel(new BorderLayout(0, 12));
+        centre.setBackground(Theme.surface());
+        centre.setBorder(new EmptyBorder(18, 20, 18, 20));
         JPanel titre = colonne();
-        entete.setFont(Theme.semiGras(entete.getFont(), 17f));
         titre.add(entete);
         titre.add(detail);
         centre.add(titre, BorderLayout.NORTH);
         centre.add(schema, BorderLayout.CENTER);
-        JPanel legende = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 0));
+
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
+        actions.setOpaque(false);
+        for (JComponent c : new JComponent[]{carie, restauration, diagnostic, demarrer}) {
+            actions.add(c);
+        }
+        JPanel legende = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
         legende.setOpaque(false);
-        for (int i = 0; i < OdontogrammeService.ETATS.size(); i++) {
+        for (int i = 1; i < OdontogrammeService.ETATS.size(); i++) {
             JLabel l = new JLabel("● " + OdontogrammeService.ETATS.get(i));
             l.setForeground(COULEURS[i]);
             legende.add(l);
         }
-        centre.add(legende, BorderLayout.SOUTH);
-
-        JPanel gauche = new JPanel(new GridLayout(3, 1, 0, 12));
-        gauche.setOpaque(false);
-        gauche.add(carte("Planning du jour", planning));
-        gauche.add(carte("Prochains suivis", suivis));
-        gauche.add(carte("Consultés récemment", recents));
-        gauche.setPreferredSize(new Dimension(230, 0));
-
-        JPanel droite = new JPanel(new BorderLayout(0, 8));
-        droite.setBackground(OdontoVue.PANNEAU);
-        droite.setBorder(new EmptyBorder(10, 12, 10, 12));
-        droite.setPreferredSize(new Dimension(300, 0));
-        for (JLabel l : new JLabel[]{numeroDent, infoDent, plan, identite, entete, detail}) {
-            l.setForeground(Color.WHITE);
+        for (JComponent c : new JComponent[]{legende, infoDent, actions, plan}) {
+            c.setAlignmentX(LEFT_ALIGNMENT);
+            outils.add(c);
+            outils.add(Box.createVerticalStrut(8));
         }
-        numeroDent.setForeground(OdontoVue.CYAN);
-        plan.setVerticalAlignment(SwingConstants.TOP);
-        JPanel haut = colonne();
-        haut.add(rangee(numeroDent, null));
-        haut.add(rangee(coupe, null));
-        haut.add(rangee(new JLabel("Carie"), carie));
-        haut.add(rangee(infoDent, courbe));
-        haut.add(rangee(new JLabel("Restauration (obturation)"), restauration));
-        haut.add(rangee(identite, null));
-        JPanel boutons = new JPanel(new GridLayout(1, 2, 6, 0));
-        boutons.setOpaque(false);
-        boutons.add(diagnostic);
-        boutons.add(demarrer);
-        diagnostic.setText("Diagnostic");
-        JScrollPane listePlan = new JScrollPane(plan);
-        listePlan.setBorder(null);
-        listePlan.setOpaque(false);
-        listePlan.getViewport().setOpaque(false);
-        droite.add(haut, BorderLayout.NORTH);
-        droite.add(listePlan, BorderLayout.CENTER);
-        droite.add(boutons, BorderLayout.SOUTH);
+        centre.add(outils, BorderLayout.SOUTH);
+
         diagnostic.addActionListener(e -> modifier(choisie));
         demarrer.addActionListener(e -> demarrerPlan());
         carie.addActionListener(e -> basculer("Carie", carie.isSelected()));
         restauration.addActionListener(e -> basculer("Obturée", restauration.isSelected()));
         actualiserDent();
 
-        add(chiffres, BorderLayout.NORTH);
+        add(resume, BorderLayout.NORTH);
         add(gauche, BorderLayout.WEST);
         add(centre, BorderLayout.CENTER);
-        add(droite, BorderLayout.EAST);
 
         addComponentListener(new ComponentAdapter() {
             @Override
@@ -149,59 +126,48 @@ final class DentisteAccueilPanel extends FondPanel {
 
     private void afficher(List<RendezVous> tous) {
         LocalDateTime maintenant = LocalDateTime.now();
-        LocalDate jour = maintenant.toLocalDate();
-        planning.removeAll();
-        suivis.removeAll();
-        recents.removeAll();
-        int duJour = 0;
-        int attente = 0;
-        int termines = 0;
-        RendezVous prochain = null;
-        for (RendezVous r : tous) {
-            LocalDate d = r.getDateHeure().toLocalDate();
-            boolean aVenir = r.getStatut() == StatutRdv.PLANIFIE || r.getStatut() == StatutRdv.CONFIRME;
-            if (d.equals(jour)) {
-                duJour++;
-                planning.add(ligne(r, "HH:mm"));
-                if (r.getStatut() == StatutRdv.TERMINE) {
-                    termines++;
-                }
-                if (r.getStatut() == StatutRdv.CONFIRME && !r.getDateHeure().isAfter(maintenant)) {
-                    attente++;
-                }
-                if (prochain == null && aVenir && r.getFin().isAfter(maintenant)) {
-                    prochain = r;
-                }
-            } else if (d.isAfter(jour) && aVenir && suivis.getComponentCount() < 6) {
-                suivis.add(ligne(r, "dd/MM HH:mm"));
-            }
+        liste.removeAll();
+        List<RendezVous> duJour = tous.stream()
+                .filter(r -> r.getDateHeure().toLocalDate().equals(maintenant.toLocalDate())).toList();
+        RendezVous prochain = duJour.stream()
+                .filter(r -> r.getStatut() != StatutRdv.TERMINE && r.getFin().isAfter(maintenant))
+                .findFirst().orElse(null);
+        resume.setText(duJour.isEmpty() ? "Aucun rendez-vous aujourd'hui" : duJour.size() + " rendez-vous aujourd'hui"
+                + (prochain == null ? "" : " · prochain : " + prochain.getPatient().getNomComplet()));
+        if (!duJour.isEmpty()) {
+            titreListe("Aujourd'hui");
+            duJour.forEach(r -> liste.add(ligne(r, "HH:mm")));
         }
-        Set<Long> vus = new HashSet<>();
-        for (int i = tous.size() - 1; i >= 0 && vus.size() < 6; i--) {
-            RendezVous r = tous.get(i);
-            if (r.getStatut() == StatutRdv.TERMINE && vus.add(r.getPatient().getId())) {
-                recents.add(ligne(r, "dd/MM"));
-            }
+        List<RendezVous> suivants = tous.stream()
+                .filter(r -> r.getDateHeure().toLocalDate().isAfter(maintenant.toLocalDate())).limit(4).toList();
+        if (!suivants.isEmpty()) {
+            titreListe("À venir");
+            suivants.forEach(r -> liste.add(ligne(r, "dd/MM HH:mm")));
         }
-        for (JPanel p : new JPanel[]{planning, suivis, recents}) {
-            if (p.getComponentCount() == 0) {
-                JLabel vide = new JLabel("Rien à afficher");
-                vide.setForeground(Color.LIGHT_GRAY);
-                p.add(vide);
+        titreListe("Tous les patients");
+        UiTask.executer(() -> ctx.patientService().rechercher("", false), patients -> {
+            for (Patient p : patients) {
+                JButton b = new JButton(p.getNomComplet());
+                b.setHorizontalAlignment(SwingConstants.LEFT);
+                b.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
+                b.addActionListener(e -> ouvrir(p.getId()));
+                liste.add(b);
             }
-        }
-        chiffres.removeAll();
-        chiffres.add(chiffre("Rendez-vous du jour", String.valueOf(duJour)));
-        chiffres.add(chiffre("Prochain patient", prochain == null ? "Aucun" : prochain.getPatient().getNomComplet()));
-        chiffres.add(chiffre("En attente (confirmés, heure atteinte)", String.valueOf(attente)));
-        chiffres.add(chiffre("Terminés aujourd'hui", String.valueOf(termines)));
+            liste.revalidate();
+        }, t -> Pages.erreur(this, t));
         revalidate();
         repaint();
-        RendezVous premier = prochain != null ? prochain
-                : tous.stream().filter(r -> r.getDateHeure().toLocalDate().equals(jour)).findFirst().orElse(null);
-        if (fiche == null && premier != null) {
-            ouvrir(premier.getPatient().getId());
+        if (fiche == null && prochain != null) {
+            ouvrir(prochain.getPatient().getId());
         }
+    }
+
+    private void titreListe(String texte) {
+        JLabel l = new JLabel(texte);
+        l.setFont(Theme.semiGras(l.getFont(), 14f));
+        l.setForeground(Theme.texteSecondaire());
+        l.setBorder(new EmptyBorder(10, 0, 6, 0));
+        liste.add(l);
     }
 
     private void ouvrir(long patientId) {
@@ -218,8 +184,6 @@ final class DentisteAccueilPanel extends FondPanel {
             Patient p = f.patient();
             entete.setText(p.getNomComplet() + " · " + p.getNumeroDossier() + " · "
                     + age(p) + " ans");
-            identite.setText("<html>Patient : <b>" + echapper(p.getNomComplet()) + "</b><br>Dossier "
-                    + p.getNumeroDossier() + "  |  " + age(p) + " ans</html>");
             String antecedents = p.getAntecedents() == null || p.getAntecedents().isBlank()
                     ? "non renseignés" : p.getAntecedents();
             long enCours = f.dents().values().stream()
@@ -296,55 +260,10 @@ final class DentisteAccueilPanel extends FondPanel {
                 Objects.toString(e.traitement(), ""), suivi);
     }
 
-    private static JPanel rangee(JComponent gauche, JComponent droite) {
-        JPanel p = new JPanel(new BorderLayout(8, 0));
-        p.setOpaque(false);
-        p.setBorder(new EmptyBorder(3, 0, 3, 0));
-        if (gauche instanceof JLabel && gauche.getForeground() != OdontoVue.CYAN) {
-            gauche.setForeground(Color.WHITE);
-        }
-        p.add(gauche, BorderLayout.CENTER);
-        if (droite != null) {
-            p.add(droite, BorderLayout.EAST);
-        }
-        return p;
-    }
-
     private static JPanel colonne() {
         JPanel p = new JPanel();
         p.setLayout(new BoxLayout(p, BoxLayout.Y_AXIS));
         p.setOpaque(false);
-        return p;
-    }
-
-    private static JComponent carte(String titre, JPanel contenu) {
-        JPanel p = new JPanel(new BorderLayout(0, 8));
-        p.setBackground(OdontoVue.PANNEAU);
-        p.setBorder(new EmptyBorder(12, 12, 12, 12));
-        JLabel l = new JLabel(titre);
-        l.setFont(Theme.semiGras(l.getFont(), 15f));
-        l.setForeground(Color.WHITE);
-        JScrollPane defilement = new JScrollPane(contenu);
-        defilement.setBorder(null);
-        defilement.setOpaque(false);
-        defilement.getViewport().setOpaque(false);
-        p.add(l, BorderLayout.NORTH);
-        p.add(defilement, BorderLayout.CENTER);
-        return p;
-    }
-
-    private static JComponent chiffre(String libelle, String valeur) {
-        JPanel p = colonne();
-        p.setOpaque(true);
-        p.setBackground(OdontoVue.PANNEAU);
-        p.setBorder(new EmptyBorder(10, 14, 10, 14));
-        JLabel v = new JLabel(valeur);
-        v.setFont(Theme.semiGras(v.getFont(), 22f));
-        v.setForeground(OdontoVue.CYAN);
-        JLabel l = new JLabel(libelle);
-        l.setForeground(Color.LIGHT_GRAY);
-        p.add(l);
-        p.add(v);
         return p;
     }
 
@@ -369,48 +288,33 @@ final class DentisteAccueilPanel extends FondPanel {
     }
 
     private void actualiserDent() {
-        Dent d = fiche == null ? SAINE : fiche.dents().getOrDefault(choisie, SAINE);
-        boolean actif = fiche != null && choisie != 0;
-        diagnostic.setEnabled(actif);
-        carie.setEnabled(actif);
-        restauration.setEnabled(actif);
+        outils.setVisible(fiche != null);
+        Map<Integer, Integer> etats = new HashMap<>();
+        if (fiche != null) {
+            fiche.dents().forEach((n, x) -> etats.put(n, Math.max(0, OdontogrammeService.ETATS.indexOf(x.etat()))));
+        }
+        schema.montrer(etats, choisie);
+        if (fiche == null) {
+            return;
+        }
+        Dent d = fiche.dents().getOrDefault(choisie, SAINE);
         carie.setSelected(d.etat().equals("Carie"));
         restauration.setSelected(d.etat().equals("Obturée"));
-        numeroDent.setText(actif ? "Carte anatomique  #" + choisie + "  (" + d.etat() + ")" : "Carte anatomique");
-        infoDent.setText("<html><div style='width:120px'>" + (actif ? anatomie(choisie) + "<br>" : "")
-                + "Poche : " + (d.poche() == 0 ? "non mesurée" : d.poche() + " mm")
-                + (d.traitement().isEmpty() ? "" : "<br>Traitement : " + echapper(d.traitement()))
-                + (d.suivi().isEmpty() ? "" : "<br>" + echapper(d.suivi())) + "</div></html>");
+        infoDent.setText("<html><b>Dent " + choisie + " · " + d.etat() + "</b> · " + anatomie(choisie)
+                + (d.poche() == 0 ? "" : " · poche " + d.poche() + " mm")
+                + (d.traitement().isEmpty() ? "" : " · " + echapper(d.traitement()))
+                + (d.suivi().isEmpty() ? "" : "<br>" + echapper(d.suivi())) + "</html>");
         infoDent.setToolTipText(d.note().isEmpty() ? null : d.note());
-        Map<Integer, Integer> etats = new HashMap<>();
-        int[] mm = new int[8];
-        if (fiche != null) {
-            fiche.dents().forEach((n, x) -> {
-                etats.put(n, Math.max(0, OdontogrammeService.ETATS.indexOf(x.etat())));
-                if (n / 10 == choisie / 10) {
-                    mm[n % 10 - 1] = x.poche();
-                }
-            });
-        }
-        courbe.montrer(mm);
-        schema.montrer(etats, choisie);
-        coupe.montrer(etats.getOrDefault(choisie, 0));
-        StringBuilder liste = new StringBuilder("<html><b>Plan de traitement</b><br>");
-        boolean caries = false;
-        int lignes = 0;
-        if (fiche != null) {
-            for (var e : new TreeMap<>(fiche.dents()).entrySet()) {
-                String etat = e.getValue().etat();
-                if (etat.equals("Carie") || etat.equals("En traitement")) {
-                    liste.append("Dent ").append(e.getKey()).append(etat.equals("Carie")
-                            ? " : carie à soigner<br>" : " : traitement en cours<br>");
-                    caries |= etat.equals("Carie");
-                    lignes++;
-                }
+        List<String> aTraiter = new ArrayList<>();
+        new TreeMap<>(fiche.dents()).forEach((n, x) -> {
+            if (x.etat().equals("Carie") || x.etat().equals("En traitement")) {
+                aTraiter.add(n + " (" + x.etat().toLowerCase() + ")");
             }
-        }
-        plan.setText(lignes == 0 ? liste + "Aucune dent à traiter.</html>" : liste + "</html>");
-        demarrer.setEnabled(caries);
+        });
+        plan.setText(aTraiter.isEmpty() ? "Aucune dent à traiter."
+                : "<html>À traiter : " + String.join(", ", aTraiter) + "</html>");
+        demarrer.setEnabled(fiche.dents().values().stream().anyMatch(x -> x.etat().equals("Carie")));
+        revalidate();
     }
 
     private void demarrerPlan() {

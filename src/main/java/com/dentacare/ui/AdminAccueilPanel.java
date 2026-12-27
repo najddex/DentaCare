@@ -83,7 +83,7 @@ final class AdminAccueilPanel extends FondPanel {
         page.add(tuiles(), g);
         g.gridy = 1;
         g.weighty = 1;
-        page.add(ligne(new double[]{2.3, 1}, carteCourbe(), carteApercu()), g);
+        page.add(ligne(new double[]{1}, carteCourbe()), g);
         g.gridy = 2;
         g.insets = new Insets(0, 0, 0, 0);
         page.add(ligne(new double[]{2.3, 1}, carteComptes(), colonneDroite()), g);
@@ -152,12 +152,11 @@ final class AdminAccueilPanel extends FondPanel {
     // ================================================================== tuiles
 
     private JComponent tuiles() {
-        JPanel p = new JPanel(new GridLayout(1, 4, GOUTTIERE, 0));
+        JPanel p = new JPanel(new GridLayout(1, 3, GOUTTIERE, 0));
         p.setOpaque(false);
         p.add(tEncaisse);
         p.add(tPatients);
         p.add(tRdv);
-        p.add(tComptes);
         return p;
     }
 

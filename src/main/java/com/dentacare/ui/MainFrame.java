@@ -323,6 +323,14 @@ public final class MainFrame extends JFrame {
         return cadre;
     }
 
+    private void changerTheme(boolean sombre) {
+        Fondu.theme(this, () -> {
+            Theme.setSombre(sombre);
+            // reconstruction complète : aucun composant ne garde les couleurs de l'ancien thème
+            reconstruire();
+        });
+    }
+
     private JComponent creerEnteteAdmin() {
         JPanel entete = new JPanel(new BorderLayout(16, 0));
         entete.setOpaque(false);
@@ -342,6 +350,9 @@ public final class MainFrame extends JFrame {
         JPanel droite = new JPanel(new FlowLayout(FlowLayout.RIGHT, 16, 0));
         droite.setOpaque(false);
         droite.add(creerRecherche(300, 44));
+        javax.swing.JButton theme = new javax.swing.JButton(Theme.isSombre() ? "Mode clair" : "Mode sombre");
+        theme.addActionListener(e -> changerTheme(!Theme.isSombre()));
+        droite.add(theme);
         droite.add(creerCarteUtilisateur());
         entete.add(droite, BorderLayout.EAST);
         return entete;
@@ -466,9 +477,7 @@ public final class MainFrame extends JFrame {
         javax.swing.JPopupMenu menu = new javax.swing.JPopupMenu();
         javax.swing.JCheckBoxMenuItem sombre = new javax.swing.JCheckBoxMenuItem("Thème sombre", Theme.isSombre());
         sombre.addActionListener(e -> {
-            Theme.setSombre(sombre.isSelected());
-            // reconstruction complète : garantit qu'aucun composant ne garde les couleurs de l'ancien thème
-            SwingUtilities.invokeLater(this::reconstruire);
+            changerTheme(sombre.isSelected());
         });
         menu.add(sombre);
         javax.swing.JMenuItem profil = new javax.swing.JMenuItem("Mon profil");

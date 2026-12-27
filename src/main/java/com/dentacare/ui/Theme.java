@@ -54,33 +54,33 @@ public final class Theme {
     // ------------------------------------------------------------ couleurs dépendantes du thème
 
     public static Color fond() {
-        return admin ? new Color(0x0A0E2A) : sombre ? new Color(0x0E1116) : new Color(0xEFEFEF);
+        return admin && sombre ? new Color(0x0A0E2A) : sombre ? new Color(0x0E1116) : new Color(0xEFEFEF);
     }
 
     /** Cadre extérieur (bleu vif de la maquette) autour de l'accueil. */
     public static Color cadre() {
-        return sombre ? new Color(0x0A1E4A) : BLEU_VIF;
+        return fond();
     }
 
     public static Color surface() {
-        return admin ? new Color(0x131A44) : sombre ? new Color(0x151A21) : Color.WHITE;
+        return admin && sombre ? new Color(0x131A44) : sombre ? new Color(0x151A21) : Color.WHITE;
     }
 
     public static Color texte() {
-        return admin ? new Color(0xF2F4FF) : sombre ? new Color(0xE7EAEE) : new Color(0x0F1F38);
+        return admin && sombre ? new Color(0xF2F4FF) : sombre ? new Color(0xE7EAEE) : new Color(0x0F1F38);
     }
 
     public static Color texteSecondaire() {
-        return admin ? new Color(0x8E97C9) : sombre ? new Color(0x8D97A5) : new Color(0x5A6B80);
+        return admin && sombre ? new Color(0x8E97C9) : sombre ? new Color(0x8D97A5) : new Color(0x5A6B80);
     }
 
     public static Color bordure() {
-        return admin ? new Color(0x232B63) : sombre ? new Color(0x252C36) : new Color(0xD9E2EC);
+        return admin && sombre ? new Color(0x232B63) : sombre ? new Color(0x252C36) : new Color(0xD9E2EC);
     }
 
     /** Couleur d'accentuation : bleu marine en thème clair, sarcelle adoucie en thème sombre. */
     public static Color accent() {
-        return admin ? new Color(0x6C7BFF) : sombre ? new Color(0x5B9BFF) : BLEU_VIF;
+        return admin && sombre ? new Color(0x6C7BFF) : sombre ? new Color(0x5B9BFF) : BLEU_VIF;
     }
 
     /** Fond du bouton secondaire « doux » (ex. Annuler) : sarcelle très pâle. */
@@ -95,12 +95,12 @@ public final class Theme {
 
     /** Fond doux de l'accent : élément de menu actif, ligne sélectionnée. */
     public static Color accentDoux() {
-        return admin ? new Color(0x222B66) : sombre ? new Color(0x1B2A44) : new Color(0xDDE9FF);
+        return admin && sombre ? new Color(0x222B66) : sombre ? new Color(0x1B2A44) : new Color(0xDDE9FF);
     }
 
     /** Couleur du texte posé sur un fond d'accent (bouton principal, pastille). */
     public static Color surAccent() {
-        return admin ? Color.WHITE : sombre ? new Color(0x06142E) : Color.WHITE;
+        return admin && sombre ? Color.WHITE : sombre ? new Color(0x06142E) : Color.WHITE;
     }
 
     public static Color succes() {
@@ -170,7 +170,6 @@ public final class Theme {
             return;
         }
         admin = true;
-        sombre = true;
         appliquer();
         FlatLaf.updateUI();
     }
